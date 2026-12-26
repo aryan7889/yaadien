@@ -31,6 +31,8 @@ the three stories side by side, and every line plays the voice of the person who
    remembered, unclear or not useful.
 6. **Open everyone's postcard.** One book holds the whole story: every moment once, who told it, whose story does not have it, and a
    button for each voice.
+7. **Browse the album.** Everyone's photos with their captions, next to the words of the person who added them. Tap a photo to
+   see it large.
 
 **On a board** one person speaks about many people in one go. The app sorts every line to the person it is for, and holds each
 line it is not sure about until the speaker chooses. Each person gets a private card with only their own lines. On

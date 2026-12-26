@@ -1,17 +1,18 @@
-import { Sparkles, Users } from 'lucide-react';
+import { Images, Sparkles, Users } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { api, messageOf, type Conversation, type Postcard, type SharedCard } from '../api';
 import { MissedBoard } from '../board/MissedBoard';
 import { asParticipant } from '../pages/people';
+import { Album } from '../scrapbook/Album';
 import { Scrapbook } from '../scrapbook/Scrapbook';
 import { SharedScrapbook } from '../scrapbook/Shared';
 import { Portrait } from './Portrait';
 import { ReadIn, useReading } from './Reading';
 import { StoryWords } from './StoryWords';
 
-const EVERYONE = 'everyone';
+const EVERYONE = 'everyone', ALBUM = 'album';
 
-/** Everyone's personal postcard, and the shared one. Mine opens first and the faces open the others. */
+/** Everyone's personal postcard, the shared one and the photo album. Mine opens first and the faces open the others. */
 export function Postcards({ room, onChanged }: { room: Conversation; onChanged(): Promise<unknown> }) {
   const [cards, setCards] = useState<Postcard[]>([]);
   const [shared, setShared] = useState<SharedCard | null>(null);
@@ -43,13 +44,14 @@ export function Postcards({ room, onChanged }: { room: Conversation; onChanged()
   const card = order.find((c) => c.member_id === chosen) ?? order[0]!;
   const member = room.members.find((m) => m.id === card.member_id);
   if (!member) return null; // the room is a moment behind
-  const together = shared && shared.moments.length > 0 ? shared : null, all = chosen === EVERYONE && !!together;
-  const tabs = [order[0]!.member_id, ...(together ? [EVERYONE] : []), ...order.slice(1).map((c) => c.member_id)], open = all ? EVERYONE : card.member_id;
+  const together = shared && shared.moments.length > 0 ? shared : null, all = chosen === EVERYONE && !!together, album = chosen === ALBUM;
+  const tabs = [order[0]!.member_id, ...(together ? [EVERYONE] : []), ALBUM, ...order.slice(1).map((c) => c.member_id)], open = album ? ALBUM : all ? EVERYONE : card.member_id, personal = !all && !album;
   const { say } = reading;
   // The card and its photos in the reader's language. Longer words get more room, because the pages are planned from these.
+  const inWords = (c: Postcard) => ({ ...c, title: say(c.title), points: c.points.map((p) => ({ ...p, text: say(p.text) })) });
   const read = {
     room: { ...room, title: say(room.title), question: say(room.question), photos: room.photos.map((p) => ({ ...p, caption: say(p.caption) })) },
-    card: { ...card, title: say(card.title), points: card.points.map((p) => ({ ...p, text: say(p.text) })) },
+    card: inWords(card),
   };
   const own = card === mine, designing = card.design?.status === 'designing' || !card.design;
   const move = (e: KeyboardEvent) => {
@@ -71,16 +73,16 @@ export function Postcards({ room, onChanged }: { room: Conversation; onChanged()
       <div className="card-tabs" role="tablist" aria-label="Whose postcard" onKeyDown={move}>
         {tabs.map((id) => {
           const m = room.members.find((x) => x.id === id);
-          return (m || id === EVERYONE) && (
+          return (m || id === EVERYONE || id === ALBUM) && (
             <button key={id} id={`tab-${id}`} type="button" role="tab" aria-selected={id === open} aria-controls="card-panel" tabIndex={id === open ? 0 : -1} onClick={() => setChosen(id)}>
-              <span className="card-tab-face">{m ? <Portrait person={asParticipant(m)} /> : <Users size={22} aria-hidden="true" />}</span>{!m ? 'Everyone' : id === mine?.member_id ? 'You' : m.person.name}
+              <span className="card-tab-face">{m ? <Portrait person={asParticipant(m)} /> : id === ALBUM ? <Images size={22} aria-hidden="true" /> : <Users size={22} aria-hidden="true" />}</span>{!m ? (id === ALBUM ? 'Album' : 'Everyone') : id === mine?.member_id ? 'You' : m.person.name}
             </button>
           );
         })}
       </div>
       <div id="card-panel" role="tabpanel" aria-labelledby={`tab-${open}`}>
-        {all ? <SharedScrapbook room={read.room} shared={together} cards={cards} say={say} /> : <Scrapbook key={card.recording_id} room={read.room} member={member} card={read.card} />}
-        {!all && <div className="card-below" aria-live="polite">
+        {album ? <Album room={read.room} cards={cards.map(inWords)} /> : all ? <SharedScrapbook room={read.room} shared={together} cards={cards} say={say} /> : <Scrapbook key={card.recording_id} room={read.room} member={member} card={read.card} />}
+        {personal && <div className="card-below" aria-live="polite">
           {designing && <p>{card.design?.openui ? 'Making a new design. This takes a moment.' : 'The design is being made. The points and voices already work.'}</p>}
           {own && !designing && (card.design!.remakes_left > 0
             ? <><button type="button" className="btn small" onClick={() => void remake()}><Sparkles size={16} aria-hidden="true" /> Make a new design</button><p>{card.design!.remakes_left} left. Your points and voice stay the same.</p></>
@@ -88,8 +90,8 @@ export function Postcards({ room, onChanged }: { room: Conversation; onChanged()
           {problem && <p role="alert">{problem}</p>}
         </div>}
       </div>
-      {!all && cards.length > 1 && <MissedBoard key={`missed-${card.member_id}`} room={room} member={member} cards={cards} say={say} />}
-      {!all && own && <StoryWords key={card.recording_id} recordingId={card.recording_id} onChanged={onChanged} />}
+      {personal && cards.length > 1 && <MissedBoard key={`missed-${card.member_id}`} room={room} member={member} cards={cards} say={say} />}
+      {personal && own && <StoryWords key={card.recording_id} recordingId={card.recording_id} onChanged={onChanged} />}
     </section>
   );
 }

@@ -90,6 +90,8 @@ The full spec is `docs/spec.pdf`.
 - The shared postcard ("Everyone" tab) is `server/shared.py` with `web/src/scrapbook/Shared.tsx`, `SharedPages.tsx` and `moments.ts`. It shows every moment
   once with everyone's own words and a voice button each; plain code orders the moments and plans the pages. The AI only designs the
   cover picture, once per comparison and never from a disputed moment. It is deleted when any story it came from is deleted.
+- The photo album ("Album" tab) is `web/src/scrapbook/Album.tsx` and `albumPages.ts`: plain code, no AI and no server part. Every photo is in it once,
+  on the pages of the person who added it, next to some of that person's own words. It never says that a photo shows what the words tell.
 - Reading language: `server/translation.py` translates points, titles, captions and the comparison once per language, when someone asks, and
   the table `translations` forgets them with their source. The saved words never change. `engine/translate.py` sends one line at a time
   (several at once lose lines) and checks each result, because Sarvam Translate adds words nobody said. Never show an unchecked one.

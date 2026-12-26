@@ -132,7 +132,7 @@ export function BookFrame<P extends { title: string }>({ title, name, face, page
               return (
                 <div key={i} ref={(el) => { sheets.current[i] = el; }} className="sb-sheet-place" data-far={Math.min(far, 4)} data-current={!off}
                   style={{ '--off': Math.sign(off) * Math.min(far, 3), '--far': Math.min(far, 3), zIndex: i === top ? 60 : 50 - Math.abs(i - top) } as CSSProperties}>
-                  <div className="sb-inside" inert={off !== 0}>{draw(page, i, wide, false)}</div>
+                  <div className="sb-inside" inert={off !== 0}>{(far < 5 || i === top) && draw(page, i, wide, false)}</div>
                   {off !== 0 && <button type="button" className="sb-pull" tabIndex={-1} aria-hidden="true" onClick={() => go(i)} />}
                 </div>
               );

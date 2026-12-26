@@ -229,3 +229,18 @@
 .sb-cover-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 [data-wide='false'] .sb-cover-top { align-items: center; padding-right: 4px; }
 [data-wide='false'] .sb-cover-top .sb-stamp > span { width: 48px; height: 54px; }
+
+/* ---------- the album ---------- */
+[data-wide='true'] .sb-spread[data-kind='album'] .sb-board { margin-left: 0; }
+.sb-open { display: block; flex: none; padding: 0; cursor: zoom-in; }
+.sb-open:focus-visible { outline: 3px solid var(--sb-tape-0); outline-offset: 4px; }
+/* Two photos: lying ones under each other, a little to each side; others next to each other. */
+.sb-spread[data-kind='album'] .sb-keep[data-count='2'] .sb-photo > img { width: min(50cqw - 24px, (100cqh - 34px) * var(--shape)); }
+.sb-spread[data-kind='album'] .sb-keep[data-count='2'] .sb-photo:has(figcaption) > img { width: min(50cqw - 24px, (100cqh - 78px) * var(--shape)); }
+.sb-spread[data-kind='album'] .sb-keep[data-count='2'][data-lie='true'] { flex-direction: column; }
+.sb-spread[data-kind='album'] .sb-keep[data-count='2'][data-lie='true'] .sb-photo > img { width: min(82cqw - 24px, (50cqh - 34px) * var(--shape)); }
+.sb-spread[data-kind='album'] .sb-keep[data-count='2'][data-lie='true'] .sb-photo:has(figcaption) > img { width: min(82cqw - 24px, (50cqh - 72px) * var(--shape)); }
+.sb-keep[data-count='2'][data-lie='true'] > :first-child { align-self: flex-start; }
+.sb-keep[data-count='2'][data-lie='true'] > :last-child { align-self: flex-end; }
+.sb-person > .portrait { display: block; width: min(100cqw - 24px, 100cqh - 60px, 260px); height: auto; aspect-ratio: 1; object-fit: cover; }
+.album-empty { max-width: 60ch; }

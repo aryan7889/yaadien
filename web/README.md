@@ -23,6 +23,9 @@ Screens are listed in `src/main.tsx`:
 
 The new screens are in `src/pages`, and `src/api.ts` is the only file that talks to the server.
 
+`src/scrapbook` draws every postcard as a book with pages. `Album.tsx` is the photo album; `albumPages.ts` decides in plain code
+which photos and words share a page (tests in `tests/album.test.ts`).
+
 `src/board` is the "What I Missed" corkboard: `MissedBoard.tsx` hangs the notes, `Note.tsx` is one paper, `Detail.tsx` the
 opened note, `words.ts` every fixed word, and `layout.ts` decides in plain code where each note goes (tests in `tests/board.test.ts`).
 
