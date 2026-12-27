@@ -87,11 +87,11 @@ The full spec is `docs/spec.pdf`.
   boards are sent at once, held ones when the speaker chooses. A receiver is never told that a line was taken back, who else got one, or that
   someone else has a card. Sharing covers only the lines the receiver had at that moment. The designer reads only that person's lines, and a
   picture is thrown away when one of its lines is taken back. Notes sorted before step 9 wait until their speaker taps "Send now".
-- Work boards add `server/login.py`, `SendAll.tsx`, `LoginForm.tsx`, `WorkRoom.tsx` and `PlainCard.tsx`. Only the manager (the host) records. A choice only
+- Work boards add `server/login.py`, `SendAll.tsx`, `LoginForm.tsx` and `WorkRoom.tsx`. Only the manager (the host) records. A choice only
   plans a line (`private.plan`); Send all must name exactly the lines the manager was shown, or the server refuses. Taking back works at once.
   `as_member` answers 401 when a device that joined before is logged out; everyone else still gets "not found". Every new query over `device_members`
   must use `login.OPEN`. A new link keeps the password; only a reset clears it, and it ends that person's older links and logins. Work cards are
-  plain, are never shared and are not sent to the AI for a design. `server/test_work.py` is the check that nothing leaves before it is sent.
+  drawn as the same book as on other boards, but are never shared, and are not sent to the AI for a design, so they have no picture. `server/test_work.py` is the check that nothing leaves before it is sent.
 - Our Day (`docs/our-day.md`, type `day`) is `server/day.py`, `web/src/pages/DayStories.tsx` and `components/WhoCanHear.tsx`. Every rule about who
   may hear a story is in `day.py`; `server/test_day.py` must always pass. A story is saved together with a clear choice or not at all, never
   replaces an older one, and gets no postcard or comparison. A listener never sees whom else the speaker chose. All three
@@ -123,6 +123,7 @@ The full spec is `docs/spec.pdf`.
   because Indian scripts would break. Saathi is `DotAgent.tsx`, code the user brought; it must stay interactive. `AIAvatar` and `LiveTranscription` now serve only the demo studio.
 - The view behind that sheet is `web/src/scene/`: a city on Diwali night, with stars, lanterns and no moon. It is the only background, the same in every
   room. The user does not want others. The shared photos hang on the rope, drawings where there are none.
+  `Night.tsx` puts the same city behind a whole page: your conversations and boards, private cards and a work board's feedback (`<Page night>`).
 - Saathi's question is `engine/question.py`, `live.question`, `web/src/engine/saathi.ts` (when to ask) and `hooks/useSaathi.ts`. It is text only, for
   memory conversations only, and gets nothing but the speaker's own words. Code refuses a question about something they did not say or a
   painful story; a problem means no question. After changing its prompt run `engine/check_questions.py` (real Sarvam credits).

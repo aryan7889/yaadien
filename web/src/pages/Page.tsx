@@ -2,12 +2,14 @@ import { List } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Brand } from '../components/Brand';
 import { CONVERSATIONS, Link } from '../router';
+import { Night } from '../scene/Night';
 import './pages.css';
 
-/** The frame of the plain screens: the studio's room with the same header. */
-export function Page({ title, action, children }: { title?: string; action?: ReactNode; children: ReactNode }) {
+/** The frame of the plain screens: the studio's room with the same header. night: the city behind it, as on the recording page. */
+export function Page({ title, action, night = false, children }: { title?: string; action?: ReactNode; night?: boolean; children: ReactNode }) {
   return (
-    <div className="page">
+    <div className="page" data-night={night}>
+      {night && <Night />}
       <header className="header"><Brand />{title && <h1>{title}</h1>}{action && <div className="page-action">{action}</div>}</header>
       {children}
     </div>

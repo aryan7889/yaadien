@@ -169,7 +169,7 @@
   --hand: 'Segoe Print', 'Bradley Hand', 'Noteworthy', 'Dancing Script', 'Comic Neue', cursive; }
 
 /* ---------- the view behind the recording page ---------- */
-.backdrop, .foredrop { --sc-night: linear-gradient(#0c131d, #14212f 55%, #20394a 90%);
+.backdrop, .foredrop, .night { --sc-night: linear-gradient(#0c131d, #14212f 55%, #20394a 90%);
   --sc-star: #e8f1f5; --sc-far: #1d2f40; --sc-near: #132629; --sc-lit: #ffdf94;
   --sc-lantern: radial-gradient(circle at 50% 80%, #fff2c0, #f0c76a 55%, #c99a4a); --sc-lantern-glow: #ffdf9488;
   --sc-rope: #b9ab8a; --sc-wire: #7c8f8a; --sc-bulb: #fff3cf; --sc-peg: #d8c8a4; --sc-peg-deep: #c4b189; --sc-spring: #8d9aa3; --sc-shade: #0005; --sc-frame: #e4ebe8; --sc-pencil: #586c7c; --sc-edge: #f7f8f5;

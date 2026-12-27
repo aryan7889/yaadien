@@ -15,7 +15,7 @@ const Stamp = ({ card, large = false }: { card: PrivateCard; large?: boolean }) 
   <span className="sb-stamp" data-large={large}><span><Portrait person={face(card.sender)} /></span><b>{card.sender.name}</b></span>
 );
 
-/** What one person got from one note, drawn like every postcard. Lines said to everyone come last, on pages of their own. */
+/** What one person got from one note, drawn like every postcard. A work card has no picture, because its feedback is not sent to the AI again: the speaker's stamp is there instead. Lines said to everyone come last, on pages of their own. */
 export function PrivateScrapbook({ card }: { card: PrivateCard }) {
   const { sender, receiver } = card, openui = card.design?.openui ?? null;
   const design = useMemo(() => readDesign(openui), [openui]);
@@ -36,7 +36,7 @@ export function PrivateScrapbook({ card }: { card: PrivateCard }) {
           <div className="sb-half" data-side="left">
             <div className="sb-cover">
               <div className="sb-cover-top"><span className="sb-label">For {receiver.name}</span>{!wide && design.scene && <Stamp card={card} />}</div>
-              <h3 dir="auto">{design.title || `Something from ${sender.name}`}</h3>
+              <h3 dir="auto">{design.title || `${card.type === 'work' ? 'Feedback' : 'Something'} from ${sender.name}`}</h3>
               <p className="sb-by"><span>From <b>{sender.name}</b></span></p>
               <p className="sb-date">{dateOf(card.at, { day: 'numeric', month: 'long', year: 'numeric' })}</p>
             </div>

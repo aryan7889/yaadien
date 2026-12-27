@@ -77,7 +77,7 @@ def content(con, design):
 
 
 def design(recording_id=None):
-    """Cards that have no picture yet get one. They can be opened and heard before that. A work card is plain: it has no picture,
+    """Cards that have no picture yet get one. They can be opened and heard before that. A work card has no picture,
     and the feedback on it is not sent to an AI again."""
     with db.connect() as con:
         waiting = con.execute("""SELECT k.recording_id, k.person_id, m.conversation_id FROM private_cards k

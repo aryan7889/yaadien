@@ -13,7 +13,7 @@ export const LogOut = () => <button type="button" className="btn small" onClick=
 export function WorkRoom({ room }: { room: Conversation }) {
   const me = room.members.find((m) => m.id === room.me)!;
   return (
-    <Page title={room.title} action={<><LogOut /><ListLink /></>}>
+    <Page night title={room.title} action={<><LogOut /><ListLink /></>}>
       <main className="work-room">
         <h2>Your feedback</h2>
         <p>You are here as {me.person.name}. Only you can open the cards that are for you.</p>

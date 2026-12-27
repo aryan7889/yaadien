@@ -1,5 +1,6 @@
 /* The view behind the recording page. Colours come from tokens.css (".backdrop"). */
 .backdrop { position: absolute; inset: 0 0 auto; z-index: 0; overflow: hidden; background: var(--sc-night); --level: 0; --px: 0; --py: 0; }
+.night { position: fixed; inset: 0 0 auto; z-index: -1; overflow: hidden; background: var(--sc-night); }
 .foredrop { position: absolute; inset: 0 0 auto; z-index: 1; pointer-events: none; }
 .story-stage { position: relative; z-index: 1; }
 .sc-lanterns, .sc-fill { position: absolute; inset: 0; }

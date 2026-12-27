@@ -145,7 +145,7 @@ class Work(unittest.TestCase):
             self.assertEqual(client.post(f"/api/boards/{self.cid}/notes?language=en-IN", files={"file": ("x", test_sorting.tone())}).status_code, 404)
             self.assertEqual(client.post(f"/api/boards/{self.cid}/live?language=en-IN").status_code, 404)
 
-    def test_a_work_card_is_plain_and_cannot_be_shared(self):
+    def test_a_work_card_has_no_picture_and_cannot_be_shared(self):
         self.send(self.record()).raise_for_status()
         card = self.priya.get("/api/me/cards").json()[0]
         self.assertEqual((card["type"], card["sender"]["name"], card["new"]), ("work", "Meera", True))
