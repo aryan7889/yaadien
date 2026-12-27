@@ -11,7 +11,7 @@ import { Postcards } from '../components/Postcards';
 import { Link, postcardsPath } from '../router';
 import { BoardNotes } from './BoardNotes';
 import { CardInbox } from './CardInbox';
-import { DayStories } from './DayStories';
+import { DayCard, Days } from './DayStories';
 import { Invites } from './Invites';
 import { ListLink, Message, Page } from './Page';
 import { PeoplePicker } from './PeoplePicker';
@@ -22,16 +22,17 @@ import { asParticipant, isBoard, memberStatus, rememberLink, typeLabel } from '.
 const REFRESH_MS = 3000;
 const silent = () => 0;
 
-/** The last memory conversation, so that its pages follow each other without an empty moment. */
+/** The last memory conversation or Our Day, so that its pages follow each other without an empty moment. */
 let last: Conversation | undefined;
-interface Props { id: string; view?: 'postcards' | 'missed'; person?: string }
+/** which: the member whose missed points are shown, or the day. */
+interface Props { id: string; view?: 'postcards' | 'missed' | 'day'; which?: string }
 
-/** The conversation room, and the pages of its postcards and missed points. Who has joined appears by itself. */
-export function RoomPage({ id, view, person }: Props) {
+/** The conversation room, and the pages of its postcards, missed points and days. Who has joined appears by itself. */
+export function RoomPage({ id, view, which }: Props) {
   const [room, setRoom] = useState(last?.id === id ? last : undefined);
   const [problem, setProblem] = useState<unknown>(null);
   const [adding, setAdding] = useState(false);
-  const load = useCallback(() => api.conversation(id).then((c) => { if (c.type === 'memory') last = c; setRoom(c); setProblem(null); }, setProblem), [id]);
+  const load = useCallback(() => api.conversation(id).then((c) => { if (c.type === 'memory' || c.type === 'day') last = c; setRoom(c); setProblem(null); }, setProblem), [id]);
 
   useEffect(() => {
     void load();
@@ -51,10 +52,13 @@ export function RoomPage({ id, view, person }: Props) {
 
   const me = room.members.find((m) => m.id === room.me)!;
   if (room.type === 'work' && !room.is_host) return <WorkRoom room={room} />;
-  if (view && room.type === 'memory') {
+  if (view === 'day' && which && room.type === 'day') {
+    return <Page title={room.title} action={<ListLink />}><main className="cards-page"><DayCard key={me.id} room={room} day={which} /></main></Page>;
+  }
+  if (view && view !== 'day' && room.type === 'memory') {
     return (
       <Page title={room.title} action={<ListLink />}>
-        <main className="cards-page">{view === 'missed' ? <Missed room={room} of={person} /> : <Postcards room={room} onChanged={load} />}</main>
+        <main className="cards-page">{view === 'missed' ? <Missed room={room} of={which} /> : <Postcards room={room} onChanged={load} />}</main>
       </Page>
     );
   }
@@ -68,7 +72,7 @@ export function RoomPage({ id, view, person }: Props) {
           <h2 id="people-title">People <span className="count" aria-live="polite">{joined} of {room.members.length} joined</span></h2>
           {/* These come far below, so there is a short way to them. */}
           {board && sharesPhotos && <button type="button" className="btn small" onClick={() => goTo('wall-title')}><ImagePlus size={16} aria-hidden="true" /> Photos</button>}
-          {day && <button type="button" className="btn small" onClick={() => goTo('stories-title')}><Headphones size={16} aria-hidden="true" /> Stories</button>}
+          {day && <button type="button" className="btn small" onClick={() => goTo('stories-title')}><Headphones size={16} aria-hidden="true" /> Days</button>}
           {room.is_host && <button type="button" className="btn small" onClick={() => setAdding(true)}><UserPlus size={16} aria-hidden="true" /> Add person</button>}
         </div>
         <ul className="people-list" data-many={room.members.length > 5}>
@@ -91,7 +95,7 @@ export function RoomPage({ id, view, person }: Props) {
                 <ToPostcards room={room} />
                 <MemoryWall room={room} onChanged={load} />
               </>
-            ) : day ? <DayStories key={me.id} room={room} /> : (
+            ) : day ? <Days key={me.id} room={room} /> : (
               <>
                 {room.type !== 'work' && <CardInbox key={`cards-${me.id}`} boardId={room.id} heading="For you" />}
                 <BoardNotes key={me.id} room={room} onAddPerson={() => setAdding(true)} />

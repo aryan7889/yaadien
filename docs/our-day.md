@@ -18,6 +18,7 @@ It is a third thing to start, next to memory conversations and boards. Those two
 **The person who listens**
 - Gets one card for each day, with every story they are allowed to hear.
 - **Play all** plays the voices one after another, and shows the name and picture of whoever is speaking.
+  They come in the order they were told. The listener's own stories are on the card, but Play all leaves them out.
 - Sees the key points of each story. Each point plays that exact moment.
 - Sees "Only for you" on a private story, so they know not to mention it in front of the others.
 - Gets one question to ask each child, made only from what that child said.
@@ -32,6 +33,8 @@ It is a third thing to start, next to memory conversations and boards. Those two
 6. The rules of the whole app also apply: only real voices, every point has proof and names its speaker.
 
 ## Steps
+
+Steps 1 and 2 are ready.
 
 | Step | What is built | Done when |
 |---|---|---|

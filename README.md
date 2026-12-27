@@ -41,7 +41,8 @@ which everyone on that board sees.
 
 **In Our Day** it is the other way round: many people speak, and each chooses who hears them. Children can tell their day alone, on
 their own phone, and choose for every story: only the people they pick, or everyone in the family. Nobody else is told that a private
-story exists. A card for each day with "Play all", and a question to ask each child, come next: see [the plan](docs/our-day.md).
+story exists. Each day has its own card, and **Play all** plays every voice you may hear, one after another, with the name and picture
+of whoever is speaking. A question to ask each child comes next: see [the plan](docs/our-day.md).
 
 It works for any number of people and any kind of memory. A comparison needs at least two finished stories.
 
@@ -259,6 +260,6 @@ an illness or an accident.
 | Family and friends boards: record a note, and the app sorts each line to the person it is for | Ready |
 | Private cards: each person gets only their own lines, the speaker can take a line back, the receiver can share the card | Ready |
 | Work boards: a login for everyone, and nothing leaves before the manager checks every card and taps Send all | Ready |
-| Our Day, step 1 of 3: record a story and choose who can hear it | Ready |
+| Our Day, steps 1 and 2 of 3: choose who can hear each story, and one card for each day with Play all | Ready |
 | Saathi's questions: one short question in text when someone goes quiet while telling a memory | Ready |
 | A recording that was not saved is kept on the device and offered again | Ready |

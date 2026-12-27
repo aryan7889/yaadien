@@ -123,6 +123,18 @@ class Day(unittest.TestCase):
         with db.connect() as con:
             self.assertEqual(con.execute("SELECT count(*) FROM day_listeners WHERE recording_id = ?", (first,)).fetchone()[0], 0)
 
+    def test_the_days_card_has_every_voice_and_yesterdays_stays(self):
+        """The "Done when" of step 2, on the server's side: each story names its own speaker and plays, and older days are kept."""
+        old = self.tell("Meera", everyone=True)
+        with db.connect() as con:
+            con.execute("UPDATE recordings SET created_at = created_at - 86400 WHERE id = ?", (old,))
+        told = {self.tell("Arjun", "Mummy"): "Arjun", self.tell("Meera", everyone=True): "Meera", self.tell("Papa", "Mummy", "Meera"): "Papa"}
+        heard = self.stories("Mummy")
+        self.assertEqual([(s["id"], s["member_id"]) for s in reversed(heard)], [(old, self.ids["Meera"])] + [(i, self.ids[n]) for i, n in told.items()])
+        self.assertGreater(heard[-2]["created_at"] - heard[-1]["created_at"], 80000)
+        for s in heard:
+            self.assertEqual(self.phones["Mummy"].get(s["audio_url"]).headers["content-type"], "audio/mpeg")
+
     def test_people_who_join_later(self):
         private, open_ = self.tell("Arjun", "Mummy"), self.tell("Arjun", everyone=True)
         dadi = self.host.post("/api/people", data={"name": "Dadi"}).json()["id"]

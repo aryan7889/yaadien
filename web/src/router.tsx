@@ -11,6 +11,8 @@ export const roomPath = (id: string) => `/c/${id}`;
 /** Everyone's postcards of one memory conversation, and from there what one person missed. */
 export const postcardsPath = (id: string) => `/c/${id}/postcards`;
 export const missedPath = (id: string, member = '') => `/c/${id}/missed${member && `/${member}`}`;
+/** Our Day: the card of one day, like 2026-12-27. */
+export const dayPath = (id: string, day: string) => `/c/${id}/day/${day}`;
 /** One private card. It opens only for the people the server allows. */
 export const cardPath = (id: string) => `/card/${id}`;
 /** The studio with its demo script. Nothing links to it. */
