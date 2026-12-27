@@ -1,82 +1,79 @@
-/* Midnight Ember. The only file with colour values in it: every screen, portrait and 3D light reads from here. */
+/* Quiet blue with green. The old names stay: --ember is the main accent, which is green now. The only file with colour values in it: every screen, portrait and 3D light reads from here. */
 :root {
   color-scheme: dark;
 
   /* ---------- palette ---------- */
-  --night: #0c1016;
-  --midnight: #121c2e;
-  --slate: #22344e;
-  --ember: #d17b4d;
-  --amber: #e6ad70;
+  --night: #101822;
+  --midnight: #1b2836;
+  --slate: #3b4f62;
+  --ember: #6db58d;
+  --amber: #a6d8b9;
   --ivory: #f1ebdd;
 
   /* Shades made from the palette. Plain hex, because the 3D scene reads some of them too. */
-  --steel: #385676;
-  --mist: #94a8be;
-  --ember-deep: #87492c;
-  --amber-deep: #8d6638;
-  --danger: #a8432b;
+  --steel: #48637b;
+  --mist: #a3b6c6;
+  --ember-deep: #2f6b4f;
+  --amber-deep: #47765f;
+  --danger: #a93c4b;
   /* Green stays as a small accent: portraits and finished steps. */
   --forest: #183b2d;
   --moss: #294a39;
   --leaf: #3f6d4c;
   --sage: #93b09a;
   /* Clothes and backgrounds of the drawn portraits. */
-  --person-1: #e6ad70;
-  --person-2: #d17b4d;
-  --person-3: #87492c;
-  --person-4: #8d6638;
+  --person-1: #dfe6e4;
+  --person-2: #54799a;
+  --person-3: #46627b;
+  --person-4: #3f7a78;
 
   /* ---------- surfaces, from the ground up ---------- */
-  --ground: var(--night);
-  --well: color-mix(in srgb, var(--night) 72%, black);
-  --surface: #131922;
-  --raise: #1a2330;
-  --raise-2: #283546;
-  --panel: linear-gradient(180deg, var(--raise), var(--surface) 55%, var(--ground));
-  --glass: color-mix(in srgb, var(--surface) 84%, transparent);
-  --scrim: color-mix(in srgb, var(--well) 76%, transparent);
-  --tint-1: color-mix(in srgb, var(--mist) 8%, transparent);
-  --tint-2: color-mix(in srgb, var(--mist) 14%, transparent);
-  --tint-3: color-mix(in srgb, var(--mist) 25%, transparent);
+  --ground: #16212d;
+  --well: #0f1720;
+  --surface: #1c2937;
+  --raise: #263646;
+  --raise-2: #3b4f62;
+  --panel: linear-gradient(180deg, #223141, #1c2937 55%, #16212d);
+  --glass: #1c2937d6;
+  --scrim: #0f1720c2;
+  --tint-1: #a3b6c614;
+  --tint-2: #a3b6c624;
+  --tint-3: #a3b6c640;
   --paper: var(--ivory);
 
   /* ---------- lines ---------- */
-  --line: color-mix(in srgb, var(--mist) 16%, transparent);
-  --line-strong: color-mix(in srgb, var(--mist) 30%, transparent);
-  --ember-line: color-mix(in srgb, var(--ember) 55%, transparent);
+  --line: #a3b6c629;
+  --line-strong: #a3b6c64d;
+  --ember-line: #6db58d8c;
 
   /* ---------- text ---------- */
-  --ink: var(--ivory);
-  --ink-2: color-mix(in srgb, var(--ivory) 78%, var(--slate));
-  --ink-3: color-mix(in srgb, var(--ivory) 58%, var(--slate));
+  --ink: #eef2f3;
+  --ink-2: #c3ced7;
+  --ink-3: #9dacb9;
   --on-wall: color-mix(in srgb, var(--ivory) 95%, var(--steel));
   --on-light: var(--night);
   --on-light-2: color-mix(in srgb, var(--night) 74%, var(--ivory));
-  --on-ember: var(--night);
+  --on-ember: #0d1b14;
 
   /* ---------- states ---------- */
-  --ember-bright: color-mix(in srgb, var(--ember) 62%, var(--amber));
-  --ember-wash: color-mix(in srgb, var(--ember) 17%, transparent);
-  --danger-bright: color-mix(in srgb, var(--danger) 86%, var(--ivory));
-  --danger-wash: color-mix(in srgb, var(--danger) 26%, transparent);
-  --danger-ink: color-mix(in srgb, var(--danger) 36%, var(--ivory));
-  --focus: var(--amber);
+  --ember-bright: #83c7a0;
+  --ember-wash: #6db58d2b;
+  --danger-bright: #be5061;
+  --danger-wash: #a93c4b42;
+  --danger-ink: #efc3c8;
+  --focus: #a6d8b9;
 
   /* ---------- light and shadow ---------- */
   --shadow-1: 0 8px 24px color-mix(in srgb, var(--well) 55%, transparent);
   --shadow-2: 0 18px 46px color-mix(in srgb, var(--well) 62%, transparent);
   --shadow-3: 0 36px 90px color-mix(in srgb, var(--well) 80%, transparent);
-  --glow: 0 6px 24px color-mix(in srgb, var(--ember) 24%, transparent);
-  --glow-strong: 0 8px 32px color-mix(in srgb, var(--ember) 42%, transparent);
-  --light-room: color-mix(in srgb, var(--midnight) 92%, var(--steel));
-  --light-amber: color-mix(in srgb, var(--ember) 15%, transparent);
+  --glow: 0 6px 22px #6db58d2e;
+  --glow-strong: 0 8px 28px #6db58d52;
+  --light-room: #30455a;
+  --light-amber: #6db58d1f;
   /* The studio's room. The landing page ends in it, so the next screen is already familiar. */
-  --room: radial-gradient(62% 74% at 72% 32%, var(--light-room) 0%, color-mix(in srgb, var(--midnight) 42%, transparent) 46%, transparent 80%),
-    radial-gradient(46% 42% at 4% 100%, var(--light-amber), transparent 72%), var(--ground);
-  --wall: radial-gradient(48% 42% at 68% 52%, var(--light-amber), transparent 74%),
-    radial-gradient(66% 62% at 56% 56%, var(--steel) 0%, transparent 78%),
-    linear-gradient(180deg, color-mix(in srgb, var(--midnight) 62%, var(--night)) 0%, var(--midnight) 16%, color-mix(in srgb, var(--midnight) 24%, var(--steel)) 58%, var(--slate) 82%, var(--midnight) 100%);
+  --room: radial-gradient(80% 70% at 50% 10%, #30455a 0%, transparent 85%), #16212d;
+  --wall: radial-gradient(66% 62% at 56% 56%, #48637b 0%, transparent 78%), linear-gradient(180deg, #16212d 0%, #1f2e3d 16%, #30455a 58%, #263646 82%, #1b2836 100%);
 
   /* ---------- the pixel interface: its own night scene ---------- */
   --navy: #111827;
@@ -162,19 +159,6 @@
 .sb [data-paper='linen'] { --paper-1: #d9cfc0; --paper-2: #c0b4a2; --paper-ink: #2c2722; }
 .sb [data-paper='night'] { --paper-1: #2a2b34; --paper-2: #1d1e26; --paper-ink: #efe8d8; }
 
-/* ---------- every page inside the app: a quiet blue with green. The front page keeps the night and the ember of :root.
-   The names stay the same, so --ember is the main accent, which is green here ---------- */
-.page, .room, .broken, .modal { --night: #101822; --midnight: #1b2836; --slate: #3b4f62; --steel: #48637b; --mist: #a3b6c6;
-  --ember: #6db58d; --amber: #a6d8b9; --ember-deep: #2f6b4f; --amber-deep: #47765f; --ember-bright: #83c7a0; --on-ember: #0d1b14; --focus: #a6d8b9;
-  --ember-line: #6db58d8c; --ember-wash: #6db58d2b; --glow: 0 6px 22px #6db58d2e; --glow-strong: 0 8px 28px #6db58d52; --light-amber: #6db58d1f;
-  --danger: #a93c4b; --danger-bright: #be5061; --danger-wash: #a93c4b42; --danger-ink: #efc3c8;
-  --ground: #16212d; --well: #0f1720; --surface: #1c2937; --raise: #263646; --raise-2: #3b4f62; --panel: linear-gradient(180deg, #223141, #1c2937 55%, #16212d);
-  --glass: #1c2937d6; --scrim: #0f1720c2; --tint-1: #a3b6c614; --tint-2: #a3b6c624; --tint-3: #a3b6c640; --line: #a3b6c629; --line-strong: #a3b6c64d;
-  --ink: #eef2f3; --ink-2: #c3ced7; --ink-3: #9dacb9; --light-room: #30455a;
-  --room: radial-gradient(80% 70% at 50% 10%, #30455a 0%, transparent 85%), #16212d;
-  --wall: radial-gradient(66% 62% at 56% 56%, #48637b 0%, transparent 78%), linear-gradient(180deg, #16212d 0%, #1f2e3d 16%, #30455a 58%, #263646 82%, #1b2836 100%);
-  --person-1: #dfe6e4; --person-2: #54799a; --person-3: #46627b; --person-4: #3f7a78;
-  background-color: var(--ground); color: var(--ink); }
 /* The sheet of paper a story is written on. */
 .sheet { color-scheme: light; --page-paper: #f5f5ef; --page-rule: #d8e2e8; --page-margin: #b5d3c3; --page-tape: #b4d4c3d8; --page-note: #e3f0e7; --page-wet: #13263a;
   --page-shadow: 0 1px 0 #ffffffb0 inset, 0 2px 5px #0003, 0 22px 54px #0005;

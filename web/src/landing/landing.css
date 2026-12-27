@@ -73,7 +73,35 @@ html:has(.landing) { scroll-behavior: smooth; scroll-padding-top: 24px; }
 
 .lp-shelf { background: linear-gradient(180deg, var(--midnight), var(--ground)); }
 .lp-shelf ul { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: clamp(14px, 2.2vw, 30px); margin-top: clamp(36px, 4vw, 60px); }
-.lp-shelf img { width: 100%; height: clamp(180px, 24vw, 320px); object-fit: cover; border-radius: var(--r-m); }
+.lp-live { --x: 0; --y: 0; display: block; width: 100%; height: clamp(180px, 24vw, 320px); padding: 0; border-radius: var(--r-m); overflow: hidden; box-shadow: var(--shadow-1); touch-action: pan-y; transform: perspective(900px) rotateX(calc(var(--y) * -5deg)) rotateY(calc(var(--x) * 7deg)); transition: transform 0.35s var(--ease), box-shadow 0.35s; }
+button.lp-live { cursor: pointer; }
+button.lp-live:hover, .lp-live[data-playing='true'] { box-shadow: var(--shadow-2), var(--glow-strong); }
+.lp-live:active { transform: perspective(900px) rotateX(calc(var(--y) * -5deg)) rotateY(calc(var(--x) * 7deg)) scale(0.98); }
+.lp-scene, .lp-scene svg { display: block; width: 100%; height: 100%; }
+.lp-scene svg { transform: scale(1.09); }
+/* The near layers move further than the far ones, so the picture has depth. */
+.lp-scene g { transition: translate 0.35s var(--ease); }
+.lp-scene .far { translate: calc(var(--x) * 5px) calc(var(--y) * 3px); }
+.lp-scene .mid { translate: calc(var(--x) * -7px) calc(var(--y) * -3px); }
+.lp-scene .near { translate: calc(var(--x) * -16px) calc(var(--y) * -6px); }
+.lp-scene .close { translate: calc(var(--x) * -27px) calc(var(--y) * -9px); }
+[data-playing='true'] .sun { animation: lp-sun 4s var(--ease); }
+[data-playing='true'] .birds { animation: lp-birds 4s linear; }
+[data-playing='true'] .rows { animation: lp-rows 4s linear; }
+[data-playing='true'] .close .rows { animation-name: lp-rows-close; }
+[data-playing='true'] .boat { animation: lp-boat 4s ease-in-out; }
+[data-playing='true'] .glints, [data-playing='true'] .ripples { animation: lp-water 1s ease-in-out 4 alternate; }
+[data-playing='true'] .train { transform-origin: 490px 300px; animation: lp-train 4s both; }
+[data-playing='true'] .lamp { animation: lp-lamp 0.5s ease-in-out 8 alternate; }
+@keyframes lp-sun { 0%, 100% { transform: none; } 45% { transform: translateY(-34px); } }
+@keyframes lp-birds { 0% { transform: translate(-220px, 30px); opacity: 1; } 50% { transform: translate(380px, -40px); } 100% { transform: translate(980px, 10px); opacity: 1; } }
+@keyframes lp-rows { to { stroke-dashoffset: -216; } }
+@keyframes lp-rows-close { to { stroke-dashoffset: -224; } }
+@keyframes lp-boat { 0% { transform: none; } 12% { transform: translate(40px, 3px) rotate(0.4deg); } 48% { transform: translate(820px, -2px); opacity: 1; } 49% { transform: translate(820px, 0); opacity: 0; } 50% { transform: translate(-800px, 0); opacity: 0; } 51% { transform: translate(-800px, 0); opacity: 1; } 88% { transform: translate(-30px, 3px) rotate(-0.4deg); } 100% { transform: none; } }
+@keyframes lp-water { to { transform: translateX(26px); opacity: 0.35; } }
+@keyframes lp-train { 0% { transform: none; animation-timing-function: ease-in; } 42% { transform: translate(460px, 60px) scale(2.6); } 52% { transform: translate(460px, 60px) scale(2.6); animation-timing-function: ease-out; } 100% { transform: none; } }
+@keyframes lp-lamp { to { fill: var(--amber); r: 17px; } }
+.lp-shelf h3, .lp-shelf li p { position: relative; z-index: 1; }
 .lp-shelf h3 { margin: 16px 0 0; font: 700 1.2rem var(--display); }
 .lp-shelf li p { color: var(--on-wall); }
 

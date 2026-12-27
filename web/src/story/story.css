@@ -1,14 +1,16 @@
-/* The recording screen: a sheet of paper on a blue table. Colours come from tokens.css (".room" and ".sheet"). */
+/* The recording screen: a sheet of paper on a blue table. Colours come from tokens.css (".sheet"). */
 .story-stage { display: flex; justify-content: center; min-height: max(520px, calc(100svh - 270px)); padding: 20px var(--gutter) 62px; }
 .story-stage:is([data-status='live'], [data-status='paused']) { height: max(520px, calc(100svh - 270px)); }
 .sheet { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 860px; padding: 24px clamp(20px, 4vw, 54px) 26px clamp(34px, 5.500vw, 74px); color: var(--ink); background: linear-gradient(90deg, transparent calc(var(--margin) - 1px), var(--page-margin) 0 var(--margin), transparent 0), var(--page-paper); border-radius: 4px; box-shadow: var(--page-shadow); --margin: clamp(20px, 3.6vw, 52px); }
 .sheet::before { content: ''; position: absolute; top: -12px; left: 50%; width: 112px; height: 25px; translate: -50% 0; rotate: -1.5deg; background: var(--page-tape); }
-.dots { position: relative; aspect-ratio: 1; user-select: none; }
-.sheet .saathi-dots { position: absolute; z-index: 1; top: 16px; right: clamp(14px, 3vw, 36px); width: clamp(96px, 11vw, 136px); pointer-events: none; }
+.dots { position: relative; aspect-ratio: 1; user-select: none; cursor: grab; touch-action: pan-y; }
+.dots:active { cursor: grabbing; }
+.sheet .saathi-dots { position: absolute; z-index: 1; top: 16px; right: clamp(14px, 3vw, 36px); width: clamp(96px, 11vw, 136px); }
+[data-status='ready'] .sheet .saathi-dots { width: clamp(110px, 15vw, 200px); }
 .sheet .listening { min-height: 40px; padding-right: 150px; }
 .sheet .problem { max-width: calc(100% - 150px); }
 .sheet .welcome { max-width: 620px; margin: auto 0; padding-top: 14px; }
-.sheet .welcome h2 { max-width: calc(100% - 60px); }
+.sheet .welcome h2 { max-width: calc(100% - 80px); }
 .sheet .sheet-topic { flex: none; margin-top: 12px; letter-spacing: 0; max-width: calc(100% - 150px); font: var(--w-title) var(--size-lead)/1.35 var(--display); color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
 /* The rules belong to the words, so they move together. */
@@ -41,10 +43,12 @@
   .story-stage:is([data-status='live'], [data-status='paused']) { height: max(460px, calc(100svh - 190px)); }
   .sheet { padding: 18px 16px 20px 30px; --margin: 17px; }
   .sheet .saathi-dots { top: 10px; right: 10px; width: 84px; }
+  [data-status='ready'] .sheet .saathi-dots { width: 112px; }
+  [data-status='ready'] .sheet .listening { padding-right: 116px; }
   .sheet .listening { padding-right: 88px; }
   .sheet .listening .waveform { max-width: 90px; }
   .sheet .problem { max-width: none; margin-top: 44px; }
-  .sheet .welcome { padding-top: 40px; }
+  .sheet .welcome { padding-top: 68px; }
   .sheet .welcome h2 { max-width: none; }
   .sheet .sheet-topic { max-width: calc(100% - 88px); }
   .pen-page { --row: 40px; padding-right: 36px; }

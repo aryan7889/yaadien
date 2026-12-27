@@ -7,9 +7,13 @@ import { initialConversation, mockScript } from '../data/mockConversation';
 import houseboat from '../data/media/houseboat.svg';
 import station from '../data/media/station.svg';
 import teaHills from '../data/media/tea-hills.svg';
+import houseboatScene from '../data/media/houseboat.svg?raw';
+import stationScene from '../data/media/station.svg?raw';
+import teaHillsScene from '../data/media/tea-hills.svg?raw';
 import { speechLevel } from '../engine/mockEngine';
 import { formatDuration } from '../state/format';
 import { CrowdHero } from './CrowdHero';
+import { LivePicture } from './LivePicture';
 import './landing.css';
 
 const PEOPLE = initialConversation.participants.map((p) => ({ ...p, connected: true }));
@@ -24,9 +28,9 @@ const POSTCARDS = [
   { to: 'Ananya', portrait: 2, image: station, text: 'You found the early train, with a little help from your aunt. The whole trip starts on your platform.' },
 ];
 const MEMORIES = [
-  { title: 'Kerala trip, first plan', about: '4 people, 12 minutes', image: teaHills },
-  { title: 'Sunday lunch at Nani’s', about: '6 people, 48 minutes', image: houseboat },
-  { title: 'The night train story', about: '3 people, 21 minutes', image: station },
+  { title: 'Kerala trip, first plan', about: '4 people, 12 minutes', svg: teaHillsScene, name: 'hills', plays: 'Tea hills. Send the birds across the sky' },
+  { title: 'Sunday lunch at Nani’s', about: '6 people, 48 minutes', svg: houseboatScene, name: 'boat', plays: 'A houseboat. Let it sail' },
+  { title: 'The night train story', about: '3 people, 21 minutes', svg: stationScene, name: 'station', plays: 'A station. Bring in the train' },
 ];
 
 const level = () => speechLevel(performance.now());
@@ -123,10 +127,10 @@ export function LandingPage() {
           </div>
           <ul>
             {MEMORIES.map((m) => (
-              <li key={m.title}><img src={m.image} alt="" /><h3>{m.title}</h3><p>{m.about}</p></li>
+              <li key={m.title}><LivePicture svg={m.svg} name={m.name} plays={m.plays} /><h3>{m.title}</h3><p>{m.about}</p></li>
             ))}
           </ul>
-          <p className="lp-note">Example conversations.</p>
+          <p className="lp-note">Example conversations. Tap a picture to see it move.</p>
         </section>
 
         <section className="lp-band lp-end">

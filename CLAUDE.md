@@ -47,7 +47,8 @@ The full spec is `docs/spec.pdf`.
 
 - `web/`: the finished pages (React, Vite, three.js). Keep their design and replace the simulated parts. The front
   screen (`/`) is always the landing page in `web/src/landing/`; do not change it unless asked. Colours live
-  only in `web/src/styles/tokens.css`. The front page keeps the orange of `:root`; every page inside the app is quiet blue with green (`.page, .room`). Read `web/README.md` first.
+  only in `web/src/styles/tokens.css`. The whole app is quiet blue with green, with no orange; `--ember` is only the old name of the main green.
+  The three pictures at the end of the front page are layered SVGs that move (`landing/LivePicture.tsx`). Read `web/README.md` first.
 - `server/`: the app's server (FastAPI). Every endpoint checks who is asking, and a refusal always looks like "not
   found". Join links are secret: store only their hash and never log them.
 - `engine/`: the working Sarvam pipeline (Python). The app uses `transcribe`, `points`, `clips` and `llm`, for any
@@ -119,7 +120,7 @@ The full spec is `docs/spec.pdf`.
   added a photo can caption or remove it. Hidden details inside a photo, such as its place, are dropped before saving.
 - The recording screen of every room is `web/src/story/`: a sheet of paper on a quiet blue table (`.sheet` in `tokens.css`). `PenWords.tsx` uncovers
   each word under a pen; `engine/pen.ts` decides how fast and which words are safe to write. A word is uncovered whole, never letter by letter,
-  because Indian scripts would break. Saathi is `DotAgent.tsx`, code the user brought. `AIAvatar` and `LiveTranscription` now serve only the demo studio.
+  because Indian scripts would break. Saathi is `DotAgent.tsx`, code the user brought; it must stay interactive. `AIAvatar` and `LiveTranscription` now serve only the demo studio.
 - Saathi's question is `engine/question.py`, `live.question`, `web/src/engine/saathi.ts` (when to ask) and `hooks/useSaathi.ts`. It is text only, for
   memory conversations only, and gets nothing but the speaker's own words. Code refuses a question about something they did not say or a
   painful story; a problem means no question. After changing its prompt run `engine/check_questions.py` (real Sarvam credits).
