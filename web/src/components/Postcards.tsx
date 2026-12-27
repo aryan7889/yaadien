@@ -1,45 +1,33 @@
-import { Images, Sparkles, Users } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
-import { api, messageOf, type Conversation, type Postcard, type SharedCard } from '../api';
-import { MissedBoard } from '../board/MissedBoard';
+import { ArrowLeft, ArrowRight, Images, Sparkles, Users } from 'lucide-react';
+import type { KeyboardEvent } from 'react';
+import { api, messageOf, type Conversation, type Postcard } from '../api';
 import { asParticipant } from '../pages/people';
+import { Link, missedPath, roomPath } from '../router';
 import { Album } from '../scrapbook/Album';
 import { Scrapbook } from '../scrapbook/Scrapbook';
 import { SharedScrapbook } from '../scrapbook/Shared';
 import { Portrait } from './Portrait';
 import { ReadIn, useReading } from './Reading';
 import { StoryWords } from './StoryWords';
+import { TellFirst, useCards } from './useCards';
 
 const EVERYONE = 'everyone', ALBUM = 'album';
 
-/** Everyone's personal postcard, the shared one and the photo album. Mine opens first and the faces open the others. */
+/** The postcards page: everyone's personal postcard, the shared one and the photo album. Mine opens first and the faces open the others. */
 export function Postcards({ room, onChanged }: { room: Conversation; onChanged(): Promise<unknown> }) {
-  const [cards, setCards] = useState<Postcard[]>([]);
-  const [shared, setShared] = useState<SharedCard | null>(null);
-  const [chosen, setChosen] = useState('');
-  const [early, setEarly] = useState(false);
-  const [problem, setProblem] = useState('');
+  const { found, mine, waits, openEarly, chosen, choose, problem, setProblem, load } = useCards(room);
   const reading = useReading(room);
-  const latest = useRef('');
-  const load = useCallback(() => Promise.all([api.postcards(room.id), api.shared(room.id)]).then(([all, everyone]) => {
-    const text = JSON.stringify([all, everyone]);
-    if (text !== latest.current) { latest.current = text; setCards(all); setShared(everyone); } // an unchanged card is not drawn again while it plays
-    setProblem('');
-  }, (e: unknown) => setProblem(messageOf(e))), [room.id]);
-  // The room itself is refreshed every few seconds, so new cards and designs appear by themselves.
-  useEffect(() => { void load(); }, [room, load]);
-
-  if (!cards.length) return problem ? <section className="cards"><p role="alert">{problem}</p></section> : null;
-  const mine = cards.find((c) => c.member_id === room.me);
-  if (!mine && !early) {
+  const back = <Link className="btn small" href={roomPath(room.id)}><ArrowLeft size={16} aria-hidden="true" /> Back to the recording</Link>;
+  if (!found?.cards.length || waits) {
     return (
       <section className="cards" aria-labelledby="cards-title">
+        <div className="steps">{back}</div>
         <h2 id="cards-title">Postcards</h2>
-        <p>{cards.length === 1 ? 'One postcard is' : `${cards.length} postcards are`} ready. Tell your story first if you can: hearing the others changes what you remember.</p>
-        <button type="button" className="btn small" onClick={() => setEarly(true)}>Open them now</button>
+        {waits ? <TellFirst count={found!.cards.length} onOpen={openEarly} /> : problem ? <p role="alert">{problem}</p> : found && <p>No postcard is ready yet. They appear here by themselves when a story is finished.</p>}
       </section>
     );
   }
+  const { cards, shared } = found;
   const order = mine ? [mine, ...cards.filter((c) => c !== mine)] : cards;
   const card = order.find((c) => c.member_id === chosen) ?? order[0]!;
   const member = room.members.find((m) => m.id === card.member_id);
@@ -58,23 +46,29 @@ export function Postcards({ room, onChanged }: { room: Conversation; onChanged()
     const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
     if (!step) return;
     const next = tabs[(tabs.indexOf(open) + step + tabs.length) % tabs.length]!;
-    setChosen(next);
+    choose(next);
     document.getElementById(`tab-${next}`)?.focus();
   };
   const remake = async () => {
     try { await api.remakeCard(card.design!.id); await load(); } catch (e) { setProblem(messageOf(e)); }
   };
 
+  // On a shared page the question is about the person who is looking, if they have told their story.
+  const whose = personal ? member : mine && room.members.find((m) => m.id === mine.member_id);
+  const next = (look: string) => cards.length > 1 && whose && (
+    <Link className={look} href={missedPath(room.id, whose.id === room.me ? '' : whose.id)}>{whose.id === room.me ? 'Show me what I missed' : `Show me what ${whose.person.name} missed`} <ArrowRight size={18} aria-hidden="true" /></Link>
+  );
+
   return (
     <section className="cards" aria-labelledby="cards-title">
-      <h2 id="cards-title">Postcards</h2>
-      <ReadIn reading={reading} />
+      <div className="steps">{back}{next('btn small')}</div>
+      <div className="cards-title"><h2 id="cards-title">Postcards</h2><ReadIn reading={reading} /></div>
       {cards.length === 1 && <p>Waiting for one more story.</p>}
       <div className="card-tabs" role="tablist" aria-label="Whose postcard" onKeyDown={move}>
         {tabs.map((id) => {
           const m = room.members.find((x) => x.id === id);
           return (m || id === EVERYONE || id === ALBUM) && (
-            <button key={id} id={`tab-${id}`} type="button" role="tab" aria-selected={id === open} aria-controls="card-panel" tabIndex={id === open ? 0 : -1} onClick={() => setChosen(id)}>
+            <button key={id} id={`tab-${id}`} type="button" role="tab" aria-selected={id === open} aria-controls="card-panel" tabIndex={id === open ? 0 : -1} onClick={() => choose(id)}>
               <span className="card-tab-face">{m ? <Portrait person={asParticipant(m)} /> : id === ALBUM ? <Images size={22} aria-hidden="true" /> : <Users size={22} aria-hidden="true" />}</span>{!m ? (id === ALBUM ? 'Album' : 'Everyone') : id === mine?.member_id ? 'You' : m.person.name}
             </button>
           );
@@ -90,7 +84,7 @@ export function Postcards({ room, onChanged }: { room: Conversation; onChanged()
           {problem && <p role="alert">{problem}</p>}
         </div>}
       </div>
-      {personal && cards.length > 1 && <MissedBoard key={`missed-${card.member_id}`} room={room} member={member} cards={cards} say={say} />}
+      <p className="step-on">{next('btn primary')}</p>
       {personal && own && <StoryWords key={card.recording_id} recordingId={card.recording_id} onChanged={onChanged} />}
     </section>
   );

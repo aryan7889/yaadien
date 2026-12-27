@@ -198,6 +198,24 @@ fieldset + .form-fields { margin-top: 36px; }
 }
 
 /* ---------- postcards ---------- */
+.to-cards { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 20px; padding: 26px var(--gutter); background: var(--ground); }
+.to-cards h2 { font-size: var(--title-3); font-weight: var(--w-title); line-height: 1.3; letter-spacing: -0.01em; }
+.to-cards-faces { display: flex; padding-left: 12px; }
+.to-cards-faces span { width: 52px; height: 52px; margin-left: -12px; border-radius: 50%; border: 3px solid var(--ground); overflow: hidden; }
+.to-cards-faces .portrait { display: block; width: 100%; height: 100%; object-fit: cover; }
+.to-cards-text { flex: 1 1 240px; }
+.to-cards-text p { max-width: 60ch; color: var(--ink-2); }
+.page > main.cards-page { padding: 0; background: var(--ground); }
+.cards-page .cards { padding-block: 16px 72px; }
+.cards-page .mb { margin-top: 26px; }
+.steps { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+.cards-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 24px; }
+.steps .read-in, .cards-title .read-in { margin-top: 0; }
+.cards-title .read-in:has(p), .steps .read-in:has(p) { flex: 0 1 560px; }
+.cards-page .card-tabs { margin: 16px 0 18px; }
+.cards > .step-on { display: flex; justify-content: center; max-width: none; margin: 34px 0 0; }
+.step-on .btn { min-height: 54px; padding-inline: 26px; font-size: var(--size-body); }
+@media (max-width: 640px) { .to-cards .btn, .step-on .btn { width: 100%; } }
 .cards { padding: 40px var(--gutter) 48px; background: var(--ground); }
 .cards > p { margin: 12px 0 16px; max-width: 60ch; color: var(--ink-2); }
 .read-in { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; margin-top: 18px; }

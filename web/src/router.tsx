@@ -8,6 +8,9 @@ export const BOARDS = '/boards';
 export const NEW = '/new';
 export const NEW_BOARD = '/new/board';
 export const roomPath = (id: string) => `/c/${id}`;
+/** Everyone's postcards of one memory conversation, and from there what one person missed. */
+export const postcardsPath = (id: string) => `/c/${id}/postcards`;
+export const missedPath = (id: string, member = '') => `/c/${id}/missed${member && `/${member}`}`;
 /** One private card. It opens only for the people the server allows. */
 export const cardPath = (id: string) => `/card/${id}`;
 /** The studio with its demo script. Nothing links to it. */

@@ -19,6 +19,8 @@ Screens are listed in `src/main.tsx`:
   turning block on phones and a wide stage on laptops (`PhotoRing.tsx`).
   On a board the same screen records a private note, and `BoardNotes.tsx` with `components/LineSorter.tsx` lets its speaker
   choose who gets each line.
+- `/c/<id>/postcards`: everyone's postcards, the shared one and the album (`components/Postcards.tsx`). `/c/<id>/missed`: what you missed, and
+  `/c/<id>/missed/<member>`: what someone else missed (`components/Missed.tsx`). Both use `components/useCards.tsx`.
 - `/conversation`: the studio with its demo script. Nothing links to it.
 
 The new screens are in `src/pages`, and `src/api.ts` is the only file that talks to the server.

@@ -17,11 +17,11 @@ const CardPage = lazy(() => import('./pages/CardPage').then((m) => ({ default: m
 const RoomPage = lazy(() => import('./pages/RoomPage').then((m) => ({ default: m.RoomPage })));
 
 function screenFor(path: string) {
-  const [, room] = /^\/c\/([^/]+)$/.exec(path) ?? [];
+  const [, room, view, person] = /^\/c\/([^/]+)(?:\/(postcards|missed)(?:\/([^/]+))?)?$/.exec(path) ?? [];
   const [, token] = /^\/join\/([^/]+)$/.exec(path) ?? [];
   const [, card] = /^\/card\/([^/]+)$/.exec(path) ?? [];
   if (card) return <CardPage key={card} id={card} />;
-  if (room) return <RoomPage key={room} id={room} />;
+  if (room) return <RoomPage key={room} id={room} view={view as 'postcards' | 'missed' | undefined} person={person} />;
   if (token) return <JoinPage key={token} token={token} />;
   switch (path) {
     case CONVERSATION: return <App />;

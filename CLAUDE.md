@@ -67,6 +67,8 @@ The full spec is `docs/spec.pdf`.
   points of one person are never joined. After changing a prompt or rule there, run `engine/check_moments.py` (made-up stories
   with known answers, real Sarvam credits) and raise `METHOD` in `server/comparison.py`, which makes old comparisons again. `server/comparison.py` works out who missed what in plain code each time someone looks. A
   wrong "you missed this" is worse than a hidden one, so keep it careful.
+- A memory conversation has three pages: the room, its postcards and what someone missed (`/c/<id>`, `/postcards`, `/missed`). The user does not want them
+  on one long page again. `components/useCards.tsx` keeps the open postcard between the last two.
 - "What I Missed" is a corkboard (`web/src/board/`, `server/board.py`). A note shows only a person's own words, never the AI's summaries: one once
   named the wrong person. `engine/notes.py` lets the AI sort moments by ID and pick one of three fixed questions for a line nobody finished, checked
   twice. When people differ, all versions are shown and none is called right, also for someone who told none of them. A timeline gap means the order

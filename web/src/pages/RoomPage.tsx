@@ -1,11 +1,14 @@
-import { UserPlus } from 'lucide-react';
+import { ArrowRight, UserPlus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError, messageOf, type Conversation, type SavedPerson } from '../api';
 import { LoginForm } from '../components/LoginForm';
 import { MemoryWall } from '../components/MemoryWall';
+import { Missed } from '../components/Missed';
 import { Modal } from '../components/Modal';
 import { ParticipantCard } from '../components/ParticipantCard';
+import { Portrait } from '../components/Portrait';
 import { Postcards } from '../components/Postcards';
+import { Link, postcardsPath } from '../router';
 import { BoardNotes } from './BoardNotes';
 import { CardInbox } from './CardInbox';
 import { Invites } from './Invites';
@@ -18,12 +21,16 @@ import { asParticipant, memberStatus, rememberLink, typeLabel } from './people';
 const REFRESH_MS = 3000;
 const silent = () => 0;
 
-/** The conversation room. Who has joined appears by itself. */
-export function RoomPage({ id }: { id: string }) {
-  const [room, setRoom] = useState<Conversation>();
+/** The last memory conversation, so that its pages follow each other without an empty moment. */
+let last: Conversation | undefined;
+interface Props { id: string; view?: 'postcards' | 'missed'; person?: string }
+
+/** The conversation room, and the pages of its postcards and missed points. Who has joined appears by itself. */
+export function RoomPage({ id, view, person }: Props) {
+  const [room, setRoom] = useState(last?.id === id ? last : undefined);
   const [problem, setProblem] = useState<unknown>(null);
   const [adding, setAdding] = useState(false);
-  const load = useCallback(() => api.conversation(id).then((c) => { setRoom(c); setProblem(null); }, setProblem), [id]);
+  const load = useCallback(() => api.conversation(id).then((c) => { if (c.type === 'memory') last = c; setRoom(c); setProblem(null); }, setProblem), [id]);
 
   useEffect(() => {
     void load();
@@ -43,6 +50,13 @@ export function RoomPage({ id }: { id: string }) {
 
   const me = room.members.find((m) => m.id === room.me)!;
   if (room.type === 'work' && !room.is_host) return <WorkRoom room={room} />;
+  if (view && room.type === 'memory') {
+    return (
+      <Page title={room.title} action={<ListLink />}>
+        <main className="cards-page">{view === 'missed' ? <Missed room={room} of={person} /> : <Postcards room={room} onChanged={load} />}</main>
+      </Page>
+    );
+  }
   const joined = room.members.filter((m) => m.joined).length;
   const deck = (
     <>
@@ -68,7 +82,7 @@ export function RoomPage({ id }: { id: string }) {
             <StoryRoom key={me.id} room={room} me={me} onChanged={load}>{deck}</StoryRoom>
             {room.type === 'memory' ? (
               <>
-                {room.members.some((m) => m.status === 'ready') && <Postcards room={room} onChanged={load} />}
+                <ToPostcards room={room} />
                 <MemoryWall room={room} onChanged={load} />
               </>
             ) : (
@@ -82,6 +96,22 @@ export function RoomPage({ id }: { id: string }) {
       </div>
       {adding && <AddToRoom room={room} onClose={() => setAdding(false)} onAdded={() => { setAdding(false); void load(); }} />}
     </div>
+  );
+}
+
+/** The way from the room to the postcards page, as soon as one postcard is ready. */
+function ToPostcards({ room }: { room: Conversation }) {
+  const ready = room.members.filter((m) => m.status === 'ready'), told = ready.some((m) => m.id === room.me);
+  if (!ready.length) return null;
+  return (
+    <section className="to-cards" aria-labelledby="to-cards-title">
+      <div className="to-cards-faces" aria-hidden="true">{ready.slice(0, 5).map((m) => <span key={m.id}><Portrait person={asParticipant(m)} /></span>)}</div>
+      <div className="to-cards-text">
+        <h2 id="to-cards-title">Postcards</h2>
+        <p>{ready.length === 1 ? 'One postcard is' : `${ready.length} postcards are`} ready.{!told && ' Tell your story first if you can: hearing the others changes what you remember.'}</p>
+      </div>
+      <Link className={told ? 'btn primary' : 'btn'} href={postcardsPath(room.id)}>See the postcards <ArrowRight size={18} aria-hidden="true" /></Link>
+    </section>
   );
 }
 

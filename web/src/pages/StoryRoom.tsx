@@ -12,7 +12,7 @@ import { createStoryRecorder } from '../engine/storyRecorder';
 import { useConversation } from '../hooks/useConversation';
 import { useSaathi } from '../hooks/useSaathi';
 import { useRecordingClock } from '../hooks/useRecordingClock';
-import { navigate, setLeaveGuard } from '../router';
+import { Link, navigate, postcardsPath, setLeaveGuard } from '../router';
 import type { ConversationState } from '../state/types';
 import { CardInbox } from './CardInbox';
 import { asParticipant, NOTICE } from './people';
@@ -159,10 +159,11 @@ export function StoryRoom({ room, me, onChanged, children }: Props) {
           <h3>{{ processing: 'Finding the points in your story', ready: 'Your postcard is ready', saved: 'Your story is saved', failed: 'Your story is not ready' }[recording.status]}</h3>
           {recording.playable && <AudioPlayer key={recording.id} src={api.recordingUrl(recording.id)} label="Your saved story" />}
           {recording.status === 'processing' && <p>This takes a minute or two. You can close this page; it continues by itself.</p>}
-          {recording.status === 'ready' && <p>It is below, with your own voice on every point.</p>}
+          {recording.status === 'ready' && board && <p>Your own voice is on every point.</p>}
           {recording.status === 'saved' && <p>It was saved before the app could find its points. The recording goes to Sarvam for that.</p>}
           {recording.status === 'failed' && <p>{recording.error}{recording.can_retry && ' Try once more, or record again.'}</p>}
           <div className="story-actions">
+            {recording.status === 'ready' && !board && <Link className="btn small primary" href={postcardsPath(room.id)}>Open my postcard</Link>}
             {recording.can_retry && <button type="button" className="btn small primary" disabled={busy} onClick={() => void change(api.retryRecording(recording.id))}>{recording.status === 'saved' ? 'Find my points' : 'Retry'}</button>}
             <button type="button" className="btn small" disabled={busy} onClick={() => setDiscarding('saved')}><Trash2 size={16} aria-hidden="true" /> Delete</button>
             {picker}
