@@ -1,4 +1,4 @@
-"""Keeps the shared photos of a memory conversation. A phone sends each photo twice, large and small, already turned into
+"""Keeps the shared photos of a memory conversation, or of a family or friends board: everyone in it sees all of them. A phone sends each photo twice, large and small, already turned into
 JPEG. Whatever else is stored inside the file, such as where it was taken, is dropped here as well."""
 import threading
 import time
@@ -8,6 +8,7 @@ from server import db
 
 MAX_BYTES = 8 * 1024 * 1024
 MAX_SIDE = 4096
+ON = ("memory", "family", "friends")  # a work board holds feedback only
 UNDO_SECONDS = 60  # a removed photo can come back for this long; then its files are deleted
 
 SIZE_MARKERS = {*range(0xC0, 0xD0)} - {0xC4, 0xC8, 0xCC}

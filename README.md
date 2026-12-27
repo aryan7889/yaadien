@@ -36,7 +36,8 @@ the three stories side by side, and every line plays the voice of the person who
 
 **On a board** one person speaks about many people in one go. The app sorts every line to the person it is for, and holds each
 line it is not sure about until the speaker chooses. Each person gets a private card with only their own lines. On
-a work board nothing is sent before the manager has checked every card.
+a work board nothing is sent before the manager has checked every card. On family and friends boards anyone can also add photos,
+which everyone on that board sees.
 
 It works for any number of people and any kind of memory. A comparison needs at least two finished stories.
 

@@ -1,4 +1,4 @@
-import { ArrowRight, UserPlus } from 'lucide-react';
+import { ArrowRight, ImagePlus, UserPlus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError, messageOf, type Conversation, type SavedPerson } from '../api';
 import { LoginForm } from '../components/LoginForm';
@@ -57,12 +57,15 @@ export function RoomPage({ id, view, person }: Props) {
       </Page>
     );
   }
+  const sharesPhotos = room.type !== 'work', board = room.type !== 'memory';
   const joined = room.members.filter((m) => m.joined).length;
   const deck = (
     <>
       <section className="people" aria-labelledby="people-title">
         <div className="deck-head">
           <h2 id="people-title">People <span className="count" aria-live="polite">{joined} of {room.members.length} joined</span></h2>
+          {/* On a board the photos come after the notes, so there is a short way to them. */}
+          {board && sharesPhotos && <button type="button" className="btn small" onClick={() => document.getElementById('wall-title')?.scrollIntoView({ behavior: 'smooth' })}><ImagePlus size={16} aria-hidden="true" /> Photos</button>}
           {room.is_host && <button type="button" className="btn small" onClick={() => setAdding(true)}><UserPlus size={16} aria-hidden="true" /> Add person</button>}
         </div>
         <ul className="people-list" data-many={room.members.length > 5}>
@@ -89,6 +92,7 @@ export function RoomPage({ id, view, person }: Props) {
               <>
                 {room.type !== 'work' && <CardInbox key={`cards-${me.id}`} boardId={room.id} heading="For you" />}
                 <BoardNotes key={me.id} room={room} onAddPerson={() => setAdding(true)} />
+                {sharesPhotos && <MemoryWall room={room} onChanged={load} />}
               </>
             )}
           </main>

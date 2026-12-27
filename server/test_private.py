@@ -4,7 +4,7 @@ import unittest
 from unittest.mock import patch
 
 from server.test_app import host_with, join, phone  # first: it points the app at an empty folder
-from server import test_sorting
+from server import test_photos, test_sorting
 from server.test_sorting import spoken
 
 from server import cards, db, private, sorting, story
@@ -70,6 +70,16 @@ class Private(unittest.TestCase):
         paths = [f"/api/conversations/{self.cid}", "/api/conversations", f"/api/boards/{self.cid}/notes", "/api/me/cards", "/api/me"]
         paths += [f"/api/cards/{c['id']}" for c in self.inbox(client)]
         return json.dumps([client.get(p).json() for p in paths])
+
+    def test_shared_photos_stay_out_of_private_cards(self):
+        """compose, in setUp, checks that the designer gets no photo and no caption."""
+        photo = test_photos.add(self.papa, self.cid).json()["id"]
+        self.papa.patch(f"/api/photos/{photo}", json={"caption": "Papa's secret plan"}).raise_for_status()
+        self.record()
+        card = self.open(self.priya)
+        self.assertTrue(self.designed)
+        self.assertNotIn(photo, json.dumps(card))
+        self.assertNotIn("secret plan", json.dumps(card))
 
     # ---------- the "Done when" check of step 9 ----------
 

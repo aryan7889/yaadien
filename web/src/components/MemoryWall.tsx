@@ -19,9 +19,9 @@ const UNDO_MS = 8000;
 interface Upload { key: number; file: File; progress: number; problem?: string; again?: boolean }
 interface Props { room: Conversation; onChanged(): Promise<unknown> }
 
-/** Everyone's photos on a turning block. Choosing the one in front opens it whole. */
+/** Everyone's photos on a turning block, in a memory conversation or on a board. Choosing the one in front opens it whole. */
 export function MemoryWall({ room, onChanged }: Props) {
-  const { photos } = room;
+  const { photos } = room, board = room.type !== 'memory';
   const wide = useSyncExternalStore(onLaptop, () => laptop.matches);
   const [chosen, setChosen] = useState<{ id: string | null; ids: string[] }>({ id: null, ids: [] });
   const [view, setView] = useState<'wall' | 'all' | 'photo'>('wall');
@@ -147,11 +147,12 @@ export function MemoryWall({ room, onChanged }: Props) {
         <div className="wall-light" aria-hidden="true">{near.map((p) => <img key={p.id} src={p.small_url} alt="" data-on={p.id === id} />)}</div>
       )}
       <div className="wall-head">
-        <h2 id="wall-title">Memory wall <span className="count">{photos.length}</span></h2>
+        <h2 id="wall-title">{board ? 'Photos' : 'Memory wall'} <span className="count">{photos.length}</span></h2>
         {photos.length > 3 && <button type="button" className="btn small" onClick={() => setView('all')}><LayoutGrid size={16} aria-hidden="true" /> See all</button>}
         <button type="button" className="btn small" onClick={() => input.current!.click()}><ImagePlus size={16} aria-hidden="true" /> Add photos</button>
         <input ref={input} type="file" accept="image/*" multiple hidden onChange={(e) => { take(e.target.files); e.target.value = ''; }} />
       </div>
+      {board && <p className="wall-who">Everyone on this board can see these photos. They are not part of anyone’s private card.</p>}
       {uploads.length > 0 && (
         <ul className="wall-uploads" aria-label="Photos being added">
           {uploads.map((u) => (
@@ -190,7 +191,7 @@ export function MemoryWall({ room, onChanged }: Props) {
         </>
       ) : (
         <button type="button" className="media-empty" onClick={() => input.current!.click()}>
-          No photos yet. Add some from your phone, and everyone here will see them.
+          {board ? 'No photos yet. Add some from your phone.' : 'No photos yet. Add some from your phone, and everyone here will see them.'}
         </button>
       )}
       {view === 'all' && (

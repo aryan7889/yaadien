@@ -299,7 +299,7 @@ def conversation_json(con, device, c):
                                    "edited": bool(m["edited"])}
                      if m["recording_id"] and open_to_all else None}
                     for m in members],
-        "photos": photos.listed(con, c["id"]) if open_to_all else []}
+        "photos": photos.listed(con, c["id"]) if c["type"] in photos.ON else []}
 
 
 def locked_json(con, c):
@@ -874,10 +874,23 @@ def mark_note(conversation_id: str, body: NoteMark, device: Device):
     return {"key": body.key, "mark": body.mark}
 
 
-# ---------- photos of a memory conversation ----------
+# ---------- shared photos ----------
 
 class PhotoChange(BaseModel):
     caption: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)]
+
+
+def as_photo_member(con, device, conversation_id):
+    """Like as_member, where people share photos. Everyone there sees them all, so on a board they are never part of a private card."""
+    conversation = as_member(con, device, conversation_id)
+    if conversation["type"] not in photos.ON:
+        raise not_found()
+    return conversation
+
+
+def photo_member(conversation_id: str, device: Device):
+    with db.connect() as con:
+        return as_photo_member(con, device, conversation_id)["me"]
 
 
 def photo_for(con, device, photo_id, own, removed=False):
@@ -885,14 +898,14 @@ def photo_for(con, device, photo_id, own, removed=False):
     row = con.execute("SELECT * FROM photos WHERE id = ?", (photo_id,)).fetchone()
     if not row or (row["removed_at"] is not None) != removed:
         raise not_found()
-    conversation = as_storyteller(con, device, row["conversation_id"])
+    conversation = as_photo_member(con, device, row["conversation_id"])
     if own and conversation["me"] != row["added_by"]:
         raise not_found()
     return row
 
 
 @app.post("/api/conversations/{conversation_id}/photos")
-def add_photo(conversation_id: str, member_id: Annotated[str, Depends(storyteller)],
+def add_photo(conversation_id: str, member_id: Annotated[str, Depends(photo_member)],
               photo: Annotated[UploadFile, File()], small: Annotated[UploadFile, File()]):
     """One photo per request, so that a bad one never stops the others."""
     large, little = photos.read(photo), photos.read(small)

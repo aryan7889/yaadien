@@ -120,6 +120,9 @@ fieldset + .form-fields { margin-top: 36px; }
 .wall-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .wall-head h2 { margin-right: auto; font-size: var(--title-3); font-weight: var(--w-title); line-height: 1.3; letter-spacing: -0.01em; }
 .wall .media-empty { margin-top: 16px; }
+.wall-who { margin-top: 6px; color: var(--ink-2); }
+.wall-head h2 { scroll-margin-top: 24px; }
+.notes:has(+ .wall) { padding-bottom: 28px; }
 .wall-uploads { display: grid; gap: 8px; margin-top: 14px; }
 .wall-uploads li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 14px; border-radius: var(--r-s); background: var(--tint-1); font-size: var(--size-small); }
 .wall-uploads li[data-problem='true'] { background: var(--danger-wash); }

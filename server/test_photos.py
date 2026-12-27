@@ -90,14 +90,41 @@ class Photos(unittest.TestCase):
         self.assertEqual(self.dadi.post(f"{url}/restore").status_code, 404)
         self.assertFalse(any(p.exists() for p in files))
 
-    def test_strangers_and_boards(self):
+    def test_everyone_on_a_board_shares_photos(self):
+        for kind in ("family", "friends"):
+            host, board, links = host_with("Dadi", "Papa", type=kind)
+            dadi, papa = join(links["Dadi"]), join(links["Papa"])
+            url = f"/api/photos/{add(dadi, board).json()['id']}"
+            for client in (host, dadi, papa):
+                add(client, board).raise_for_status()
+                self.assertEqual(client.get(f"{url}/file").status_code, 200)
+            self.assertEqual([len(seen(c, board)) for c in (host, dadi, papa)], [4, 4, 4])
+            dadi.patch(url, json={"caption": "Tea"}).raise_for_status()
+            self.assertEqual(seen(papa, board)[0]["caption"], "Tea")
+            for other in (host, papa, self.papa, phone()):
+                self.assertEqual(other.delete(url).status_code, 404)
+            for outsider in (self.papa, phone()):
+                self.assertEqual((add(outsider, board).status_code, outsider.get(f"{url}/file").status_code), (404, 404))
+            # Sharing a photo opens nothing else of the board, and says nothing about notes.
+            self.assertEqual(papa.get(f"/api/conversations/{board}/postcards").status_code, 404)
+            self.assertEqual({m["status"] for m in host.get(f"/api/conversations/{board}").json()["members"]}, {"not_recorded"})
+            dadi.delete(url).raise_for_status()
+            self.assertEqual(len(seen(papa, board)), 3)
+
+    def test_strangers_and_work_boards(self):
         photo = f"/api/photos/{add(self.dadi, self.cid).json()['id']}/file"
         other_family, _, _ = host_with("Nani")
         for outsider in (phone(), other_family):
             self.assertEqual(outsider.get(photo).status_code, 404)
             self.assertEqual(add(outsider, self.cid).status_code, 404)
-        host, board, _ = host_with("Dadi", type="family")
+        host, _, _ = host_with("Dadi")
+        dadi = host.get("/api/people").json()[0]["id"]
+        made = host.post("/api/conversations", json={"type": "work", "title": "Feedback", "people": [{"id": dadi}], "password": "a long password"})
+        made.raise_for_status()
+        board = made.json()["id"]
+        self.assertEqual(host.get(f"/api/conversations/{board}").status_code, 200)
         self.assertEqual(add(host, board).status_code, 404)
+        self.assertEqual(seen(host, board), [])
 
 
 if __name__ == "__main__":
