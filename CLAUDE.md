@@ -65,6 +65,9 @@ The full spec is `docs/spec.pdf`.
   `engine/scrapbook.py` only sorts points into pages by ID, once per story (`server/scrapbook.py`, table `scrapbooks`); `pages.ts`
   decides in plain code what fits on a page, so nothing scrolls or is cut off. A wide screen shows an open book with a fold, a
   phone one tall sheet. Doodles, scraps and tape are only decoration; stickers show only things the point names.
+- Every postcard has a Download button (`BookFrame`). `web/src/scrapbook/download.ts` draws the pages of the overview into a PDF (`pdf.ts`) on the
+  person's own device: no server part, no package, nothing is sent. The PDF has no voice buttons, and it cannot be taken back once it is saved.
+  A new part of a page must work inside a picture: only the page's own styles, and photos as `<img>`.
 - Comparison: the AI only groups points into moments (`engine/moments.py`). Three readings and a search for passing mentions
   suggest matches; every match is then checked in two ways, and only a checked one may join points or hide a missed one. Two
   points of one person are never joined. After changing a prompt or rule there, run `engine/check_moments.py` (made-up stories

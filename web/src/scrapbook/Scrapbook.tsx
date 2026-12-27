@@ -1,10 +1,11 @@
-import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Download } from 'lucide-react';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode, type TouchEvent } from 'react';
 import type { Conversation, Member, Photo, Postcard } from '../api';
 import { Portrait } from '../components/Portrait';
 import { VoiceButton } from '../components/VoiceButton';
 import { asParticipant } from '../pages/people';
 import type { StickerName } from '../postcard-library/stickers.ts';
+import { downloadBook } from './download.ts';
 import { notesPages, roomFor, seedOf, type BookPoint, VERY_LONG } from './pages.ts';
 import { Spread, type Book, type Keepsake, type Page } from './Spread';
 import '../postcard-library/postcard.css';
@@ -110,6 +111,12 @@ export function BookFrame<P extends { title: string }>({ title, name, face, page
     const x = end.clientX - start[0], y = end.clientY - start[1];
     if (Math.abs(x) > 44 && Math.abs(x) > Math.abs(y) * 1.4) go(current + (x < 0 ? 1 : -1));
   };
+  const [file, setFile] = useState<'none' | 'making' | 'failed'>('none');
+  const download = async () => {
+    if (file === 'making') return;
+    setFile('making');
+    try { await downloadBook(stage.current!, title, name); setFile('none'); } catch { setFile('failed'); }
+  };
   const strip = useRef<HTMLDivElement>(null);
   useEffect(() => { // only the strip moves, never the page around it
     const row = strip.current, chosen = row?.children[current] as HTMLElement | undefined;
@@ -143,7 +150,9 @@ export function BookFrame<P extends { title: string }>({ title, name, face, page
             <span className="sb-where" aria-live="polite">{current + 1} of {pages.length}<span className="sr-only">, {label(current)}</span></span>
             <button type="button" className="sb-step" aria-disabled={current === pages.length - 1} onClick={() => go(current + 1)}>Next page <ArrowRight size={20} aria-hidden="true" /></button>
             {children}
+            <button type="button" className="sb-step sb-download" aria-disabled={file === 'making'} onClick={() => void download()}><Download size={20} aria-hidden="true" /> {file === 'making' ? 'Making the PDF…' : 'Download'}</button>
           </div>
+          <p className="sb-file" role="status">{file === 'failed' && 'The PDF could not be made. Please check your connection and try again.'}</p>
           <div ref={strip} className="sb-all" role="group" aria-label="All pages">
             {pages.map((page, i) => (
               <button key={i} type="button" aria-label={`Open ${label(i)}`} aria-current={i === current ? 'page' : undefined} onClick={() => go(i)}>
