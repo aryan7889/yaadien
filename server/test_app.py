@@ -2,6 +2,7 @@
 import os
 import tempfile
 import unittest
+from unittest.mock import patch
 
 folder = tempfile.TemporaryDirectory(ignore_cleanup_errors=True)
 os.environ["YAADEIN_DATA"] = folder.name
@@ -10,6 +11,7 @@ os.environ.pop("PUBLIC_URL", None)
 from fastapi.testclient import TestClient  # noqa: E402
 
 from server import cards, comparison, db, scrapbook, translation  # noqa: E402
+from server.__main__ import tunnel_address  # noqa: E402
 from server.app import app  # noqa: E402
 
 cards.compose = lambda *_: None  # no test may ask the real Sarvam for a design; test_cards has its own stand-in
@@ -83,6 +85,21 @@ class Joining(unittest.TestCase):
     def test_links_work_from_other_phones(self):
         _, _, links = host_with("Dadi")
         self.assertNotIn("localhost", links["Dadi"]["url"])
+
+    def test_the_tunnels_address_is_found_in_every_form(self):
+        for address in ("https://two-words.trycloudflare.com", "https://two-words.z1.trycloudflare.com"):
+            self.assertEqual(tunnel_address(f"2026-12-27 INF |  {address}   |"), address)
+        for line in ("INF Requesting new quick Tunnel on trycloudflare.com...", 'Post "https://api.trycloudflare.com/tunnel": timeout'):
+            self.assertIsNone(tunnel_address(line))
+
+    def test_no_link_that_cannot_open_while_the_tunnel_has_no_address(self):
+        host, cid, links = host_with("Dadi")
+        member = links["Dadi"]["member_id"]
+        with patch.dict(os.environ, {"YAADEIN_TUNNEL": "1"}):
+            self.assertEqual(host.post(f"/api/members/{member}/link").status_code, 503)
+            join(links["Dadi"])  # the link from before still works
+            with patch.dict(os.environ, {"PUBLIC_URL": "https://a.z1.trycloudflare.com"}):
+                self.assertTrue(host.post(f"/api/members/{member}/link").json()["url"].startswith("https://a.z1.trycloudflare.com/join/"))
 
     def test_only_a_hash_of_the_link_is_stored(self):
         _, _, links = host_with("Dadi")

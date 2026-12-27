@@ -238,6 +238,8 @@ def link_base(request):
         return os.environ["PUBLIC_URL"].rstrip("/")
     if request.url.hostname not in ("localhost", "127.0.0.1", "::1"):
         return f"{request.url.scheme}://{request.url.netloc}"
+    if os.environ.get("YAADEIN_TUNNEL"):  # only the tunnel reaches this app, so a Wi-Fi address would not open
+        raise HTTPException(503, "The web address for links is not ready yet. Wait a few seconds and try again.")
     port = request.scope["server"][1]
     return f"http://{lan_address()}:{port}"
 

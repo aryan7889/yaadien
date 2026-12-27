@@ -15,6 +15,12 @@ from server.app import DIST, lan_address
 PORT = 8000
 
 
+def tunnel_address(line):
+    """The address in a line that cloudflared prints, or None. It can have more than one part, like name.z1.trycloudflare.com."""
+    found = re.search(r"https://(?!api\.)[a-z0-9.-]+\.trycloudflare\.com", line)
+    return found and found[0]
+
+
 def open_tunnel():
     """Starts cloudflared and uses the address it is given for every join link made from now on."""
     program = shutil.which("cloudflared") or r"C:\Program Files (x86)\cloudflared\cloudflared.exe"
@@ -26,10 +32,10 @@ def open_tunnel():
 
     def watch():
         for line in tunnel.stderr:
-            address = re.search(r"https://(?!api\.)[a-z0-9-]+\.trycloudflare\.com", line)
+            address = tunnel_address(line)
             if address and "PUBLIC_URL" not in os.environ:
-                os.environ["PUBLIC_URL"] = address[0]
-                print(f"Phones, from anywhere: {address[0]}\n"
+                os.environ["PUBLIC_URL"] = address
+                print(f"Phones, from anywhere: {address}\n"
                       "This address is new each time, so make new join links after a restart.", flush=True)
         print("The tunnel has closed.", flush=True)
 
@@ -44,6 +50,10 @@ if __name__ == "__main__":
     print(f"This computer: http://localhost:{PORT}", flush=True)
     if wifi:
         print(f"Phones on the same Wi-Fi: http://{lan_address()}:{PORT}", flush=True)
+    if "--local" in sys.argv:
+        os.environ.setdefault("PUBLIC_URL", f"http://localhost:{PORT}")  # nothing else can reach it, so links say so
+    if "--tunnel" in sys.argv:
+        os.environ["YAADEIN_TUNNEL"] = "1"  # no links before its address is known
     tunnel = open_tunnel() if "--tunnel" in sys.argv else None
     try:
         # No access log: join links are secret and would be written into it.
