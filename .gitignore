@@ -15,4 +15,4 @@ __pycache__/
 *.pyc
 
 # The app database and family photos
-data/
+/data/
