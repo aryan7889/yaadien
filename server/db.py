@@ -61,6 +61,12 @@ CREATE TABLE IF NOT EXISTS day_listeners (
   recording_id TEXT NOT NULL REFERENCES day_stories(recording_id) ON DELETE CASCADE,
   member_id TEXT NOT NULL REFERENCES members(id) ON DELETE CASCADE, PRIMARY KEY (recording_id, member_id));
 
+-- What a listener can ask about a story of Our Day, and the sentence it comes from. Without a sentence there is nothing to ask;
+-- the page never says why.
+CREATE TABLE IF NOT EXISTS day_questions (
+  recording_id TEXT PRIMARY KEY REFERENCES recordings(id) ON DELETE CASCADE, question TEXT NOT NULL,
+  sentence_id TEXT REFERENCES sentences(id) ON DELETE CASCADE);
+
 -- What was said, and the key points. Times are seconds in the recording. clip_path is inside data/clips.
 CREATE TABLE IF NOT EXISTS sentences (
   id TEXT PRIMARY KEY, recording_id TEXT NOT NULL REFERENCES recordings(id) ON DELETE CASCADE,

@@ -1,6 +1,9 @@
 """Our Day: many people speak, and each speaker chooses who can hear each story. Every rule about who may hear one is here.
 Someone who may not hear a story is never told that it exists, not even the person who set up Our Day."""
-from server import story
+import config
+import follow_up
+
+from server import db, story
 
 # For "FROM recordings r JOIN members m ON m.id = r.member_id". The parameters are my member id and my member id.
 # A listener gets a story only when it is finished, and only inside the same Our Day.
@@ -27,9 +30,48 @@ def open_to(con, recording_id, everyone, listeners):
     con.executemany("INSERT INTO day_listeners VALUES (?, ?)", [(recording_id, m) for m in set(listeners)])
 
 
+def find_question(sentences):
+    """What the AI does. Tests replace it."""
+    return follow_up.find(config.get_client(), sentences)
+
+
+def make_question(recording_id):
+    """Once per story, after it is ready. A story without a good question gets an empty row, so it is not asked about again."""
+    with db.connect() as con:
+        said = con.execute("""SELECT s.id, s.text FROM sentences s JOIN recordings r ON r.id = s.recording_id
+                              WHERE r.id = ? AND r.status = 'ready' ORDER BY s.number""", (recording_id,)).fetchall()
+    if not said:
+        return
+    try:
+        found = find_question([s["text"] for s in said])
+    except Exception as error:  # tried again when the server starts next
+        print(f"no question for {recording_id}: {type(error).__name__}")
+        return
+    place, question = found or (None, "")
+    with db.connect() as con:  # the story may have been deleted meanwhile
+        con.execute("INSERT OR REPLACE INTO day_questions SELECT id, ?, ? FROM recordings WHERE id = ?",
+                    (question, None if place is None else said[place]["id"], recording_id))
+
+
+def resume_unfinished():
+    """Stories that were ready before there were questions, or whose question could not be made."""
+    with db.connect() as con:
+        none = [r["id"] for r in con.execute("""SELECT r.id FROM recordings r JOIN members m ON m.id = r.member_id
+            JOIN conversations c ON c.id = m.conversation_id WHERE c.type = 'day' AND r.status = 'ready'
+            AND r.id NOT IN (SELECT recording_id FROM day_questions)""")]
+    for recording_id in none:
+        make_question(recording_id)
+
+
+def _question(con, recording_id):
+    row = con.execute("""SELECT q.question, s.text FROM day_questions q JOIN sentences s ON s.id = q.sentence_id
+                         WHERE q.recording_id = ?""", (recording_id,)).fetchone()
+    return {"text": row["question"], "said": row["text"]} if row else None
+
+
 def stories(con, conversation_id, member_id):
     """My own stories in any state, and the finished ones I may hear. Only the speaker sees the names of the chosen people; a
-    listener sees "everyone", "me" (nobody else was chosen) or "some"."""
+    listener sees "everyone", "me" (nobody else was chosen) or "some", and what they can ask the speaker."""
     found = []
     for r in con.execute(f"""SELECT r.*, d.everyone FROM recordings r JOIN members m ON m.id = r.member_id
                              LEFT JOIN day_stories d ON d.recording_id = r.id
@@ -43,5 +85,7 @@ def stories(con, conversation_id, member_id):
                    "SELECT id, text FROM points WHERE recording_id = ? ORDER BY position", (r["id"],))]}
         if r["member_id"] == member_id:
             one["mine"] = {"listeners": chosen, "error": r["error"], "can_retry": r["status"] == "failed" and r["error"] not in story.FINAL}
+        else:
+            one["question"] = _question(con, r["id"])
         found.append(one)
     return found

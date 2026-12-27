@@ -405,3 +405,9 @@ fieldset + .form-fields { margin-top: 36px; }
   .play-all-text { flex-basis: 150px; }
   .play-all-keys { flex: 1 1 100%; justify-content: center; }
 }
+.day-ask { display: flex; gap: 14px; margin-top: 20px; padding: 16px 18px; border-radius: var(--r-m); background: var(--ember-wash); }
+.day-ask > svg { flex: none; margin-top: 2px; color: var(--amber); }
+.day-ask > div { min-width: 0; overflow-wrap: anywhere; }
+.day-ask h4 { margin: 0; font: var(--w-title) var(--size-body)/1.4 var(--display); color: var(--amber); }
+.day-ask p { margin: 2px 0 0; font-size: var(--size-lead); line-height: 1.45; color: var(--ink); }
+.day-ask .day-because { margin-top: 8px; font-size: var(--size-note); color: var(--ink-2); }

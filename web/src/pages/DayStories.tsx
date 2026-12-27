@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Lock, Trash2, Users } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Lock, MessageCircleQuestion, Trash2, Users } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { api, messageOf, type Conversation, type DayStory, type Hears } from '../api';
 import { Modal } from '../components/Modal';
@@ -118,6 +118,16 @@ function Story({ story, room, speaking, onChanged }: { story: DayStory; room: Co
       {story.audio_url && <VoiceButton src={story.audio_url} label={`${name}’s whole story`} text={['Play the whole story', 'Pause']} />}
       {story.points.length > 0 && (
         <ul>{story.points.map((p) => <li key={p.id}><VoiceButton src={p.clip_url} label={`${name}, ${p.text}`} /><p dir="auto">{p.text}</p></li>)}</ul>
+      )}
+      {story.question && (
+        <section className="day-ask" aria-label={`Ask ${name}`}>
+          <MessageCircleQuestion size={24} aria-hidden="true" />
+          <div>
+            <h4>Ask {name}</h4>
+            <p dir="auto">{story.question.text}</p>
+            <p className="day-because">Because {name} said: <q dir="auto">{story.question.said}</q></p>
+          </div>
+        </section>
       )}
       {problem && <p className="form-problem" role="alert">{problem}</p>}
       {mine && (

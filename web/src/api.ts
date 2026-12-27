@@ -67,6 +67,8 @@ export interface DayStory {
   id: string; member_id: string; created_at: number; status: 'processing' | 'ready' | 'failed'; title: string; duration_sec: number | null;
   audio_url: string | null; heard_by: 'everyone' | 'me' | 'some'; points: { id: string; text: string; clip_url: string }[];
   mine?: { listeners: string[]; error: string | null; can_retry: boolean };
+  /** What I can ask the speaker, and the sentence of theirs it comes from. null when there is none. Never there on my own story. */
+  question?: { text: string; said: string } | null;
 }
 /** Each kind of place keeps its recordings behind its own addresses, with its own rules about who may hear them. */
 export type Place = 'conversations' | 'boards' | 'days';

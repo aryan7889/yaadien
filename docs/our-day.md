@@ -22,6 +22,7 @@ It is a third thing to start, next to memory conversations and boards. Those two
 - Sees the key points of each story. Each point plays that exact moment.
 - Sees "Only for you" on a private story, so they know not to mention it in front of the others.
 - Gets one question to ask each child, made only from what that child said.
+  It shows the sentence it comes from. When there is no good question, or the story is painful, there is none, and the page does not say why.
 
 ## Rules
 
@@ -34,7 +35,7 @@ It is a third thing to start, next to memory conversations and boards. Those two
 
 ## Steps
 
-Steps 1 and 2 are ready.
+All three steps are ready.
 
 | Step | What is built | Done when |
 |---|---|---|

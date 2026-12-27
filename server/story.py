@@ -12,7 +12,7 @@ import config
 import points
 import transcribe
 
-from server import audio, cards, comparison, db, scrapbook, shared
+from server import audio, cards, comparison, day, db, scrapbook, shared
 
 LONGEST = 2 * 3600   # Sarvam's limit for one file
 SILENCE = -50        # dB; not even whispering is quieter than this
@@ -166,6 +166,7 @@ def process(recording_id):
         audio.remove(row)
     else:
         if row["type"] != "memory":
+            day.make_question(recording_id)
             return  # a story of Our Day may be private: it has no postcard and is never compared
         cards.design(recording_id)  # the words and voices are saved, so a design problem can block nothing
         scrapbook.make(recording_id)
@@ -182,4 +183,5 @@ def resume_unfinished():
     cards.resume_unfinished()
     scrapbook.resume_unfinished()
     comparison.resume_unfinished()
+    day.resume_unfinished()
     shared.resume_unfinished()

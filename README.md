@@ -42,7 +42,8 @@ which everyone on that board sees.
 **In Our Day** it is the other way round: many people speak, and each chooses who hears them. Children can tell their day alone, on
 their own phone, and choose for every story: only the people they pick, or everyone in the family. Nobody else is told that a private
 story exists. Each day has its own card, and **Play all** plays every voice you may hear, one after another, with the name and picture
-of whoever is speaking. A question to ask each child comes next: see [the plan](docs/our-day.md).
+of whoever is speaking. Below a story is one question to ask that person, made only from what they said. A painful story should get none.
+See [the plan](docs/our-day.md).
 
 It works for any number of people and any kind of memory. A comparison needs at least two finished stories.
 
@@ -238,6 +239,8 @@ an illness or an accident.
   card and its clips, and nothing else. Taking a line back removes it from the card, but the person may already have heard it.
 - A join link opens the app as that person, and the host of a conversation can make a new link for anyone in it. So the host could
   open someone's private cards on a family or friends board that way. Work boards close this gap with a login.
+- The question under a story of Our Day is seen only by people who may hear that story. The AI decides what is painful, and it can be
+  wrong. The page never says why a story has no question.
 - In Our Day a story and its clips open only for its speaker and the people they chose. Others are not told that it exists. The host
   could open one with a new link for someone it was meant for, as on a family board.
 - On a work board everyone has their own password, and only the manager records. A person chooses the password when they first open
@@ -260,6 +263,6 @@ an illness or an accident.
 | Family and friends boards: record a note, and the app sorts each line to the person it is for | Ready |
 | Private cards: each person gets only their own lines, the speaker can take a line back, the receiver can share the card | Ready |
 | Work boards: a login for everyone, and nothing leaves before the manager checks every card and taps Send all | Ready |
-| Our Day, steps 1 and 2 of 3: choose who can hear each story, and one card for each day with Play all | Ready |
+| Our Day: choose who can hear each story, one card for each day with Play all, and a question to ask | Ready |
 | Saathi's questions: one short question in text when someone goes quiet while telling a memory | Ready |
 | A recording that was not saved is kept on the device and offered again | Ready |

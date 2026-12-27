@@ -93,10 +93,14 @@ The full spec is `docs/spec.pdf`.
   plain, are never shared and are not sent to the AI for a design. `server/test_work.py` is the check that nothing leaves before it is sent.
 - Our Day (`docs/our-day.md`, type `day`) is `server/day.py`, `web/src/pages/DayStories.tsx` and `components/WhoCanHear.tsx`. Every rule about who
   may hear a story is in `day.py`; `server/test_day.py` must always pass. A story is saved together with a clear choice or not at all, never
-  replaces an older one, and gets no postcard or comparison. A listener never sees whom else the speaker chose. Its three steps are built one
-  at a time (steps 1 and 2 are ready). `/c/<id>/day/<date>` is one day's card, `components/PlayAll.tsx` plays the others' stories in the order
+  replaces an older one, and gets no postcard or comparison. A listener never sees whom else the speaker chose. All three
+  steps are ready. `/c/<id>/day/<date>` is one day's card, `components/PlayAll.tsx` plays the others' stories in the order
   told, and `engine/days.ts` sorts days by the viewer's clock. It uses one audio element for all, because phones refuse a second one without a
   tap. A story taken away while it plays stops, and the page never says so. A check like `type != 'memory'` is wrong now: say which types are meant.
+- The question to ask under a story of Our Day is `engine/follow_up.py` and `day.make_question`. The AI first reads for anything painful, twice, and
+  one doubt means no question. Every question names its sentence by number, and two readings must agree that it is not answered and assumes
+  nothing the person did not say. The page never says why there is none, and the speaker does not see it. After changing a prompt or rule run
+  `engine/check_follow_up.py`, and again with `new` (real Sarvam credits): a sad story must never get a question.
 - The shared postcard ("Everyone" tab) is `server/shared.py` with `web/src/scrapbook/Shared.tsx`, `SharedPages.tsx` and `moments.ts`. It shows every moment
   once with everyone's own words and a voice button each; plain code orders the moments and plans the pages. The AI only designs the
   cover picture, once per comparison and never from a disputed moment. It is deleted when any story it came from is deleted.

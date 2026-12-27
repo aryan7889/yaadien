@@ -187,7 +187,7 @@ export function StoryRoom({ room, me, onChanged, children }: Props) {
             </label>
             {picker}
           </div>
-          <p className="story-privacy">Your recording goes to Sarvam, {board ? 'to show your words and to sort your lines.' : day ? 'to show your words and to find the points in your story.' : 'to show your words, to find the points in your story, and so Saathi can ask a question when you pause.'}</p>
+          <p className="story-privacy">Your recording goes to Sarvam, {board ? 'to show your words and to sort your lines.' : day ? 'to show your words, to find the points in your story, and to suggest a question your listeners can ask you.' : 'to show your words, to find the points in your story, and so Saathi can ask a question when you pause.'}</p>
         </>
       ))}
     </div>

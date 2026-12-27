@@ -9,7 +9,9 @@ from unittest.mock import patch
 from server.test_app import host_with, join, phone, token  # first: it points the app at an empty folder
 from server.test_recordings import setUpModule, sound  # noqa: F401  setUpModule gives a stand-in for Sarvam
 
-from server import db, story
+import follow_up
+
+from server import day, db, story
 
 
 class Day(unittest.TestCase):
@@ -135,6 +137,35 @@ class Day(unittest.TestCase):
         for s in heard:
             self.assertEqual(self.phones["Mummy"].get(s["audio_url"]).headers["content-type"], "audio/mpeg")
 
+    def test_only_listeners_get_the_question_and_it_names_its_sentence(self):
+        with patch.object(day, "find_question", lambda said: (0, "What did Papa laugh about?")):
+            told = self.tell("Arjun", "Mummy")
+        self.assertEqual(self.stories("Mummy")[0]["question"], {"text": "What did Papa laugh about?", "said": "Papa laughed."})
+        self.assertNotIn("laugh about", json.dumps(self.stories("Arjun")))
+        for who in ("Papa", "Meera", "Aarav"):
+            self.assertEqual(self.stories(who), [])
+        self.phones["Arjun"].put(f"/api/day-stories/{told}/listeners", json={"listeners": [self.ids["Papa"]]}).raise_for_status()
+        self.assertEqual((self.stories("Mummy"), self.stories("Papa")[0]["question"]["said"]), ([], "Papa laughed."))
+        self.phones["Arjun"].delete(f"/api/day-stories/{told}").raise_for_status()
+        with db.connect() as con:
+            self.assertIsNone(con.execute("SELECT 1 FROM day_questions WHERE recording_id = ?", (told,)).fetchone())
+
+    def test_no_question_looks_the_same_whatever_the_reason(self):
+        def broken(_):
+            raise RuntimeError
+        asked = []
+        self.tell("Arjun", "Mummy")  # nothing good to ask, or a painful story
+        with patch.object(day, "find_question", broken):
+            later = self.tell("Meera", "Mummy")  # Sarvam did not answer: the story is there all the same
+        self.assertEqual([s["question"] for s in self.stories("Mummy")], [None, None])
+        with patch.object(day, "find_question", lambda said: asked.append(said) or (0, "Why did Papa laugh?")):
+            day.resume_unfinished()  # the next start asks only for the one that failed
+            self.assertEqual(self.stories("Mummy")[0]["question"]["text"], "Why did Papa laugh?")
+            self.assertIsNone(self.stories("Mummy")[1]["question"])
+            count = len(asked)
+            day.resume_unfinished()
+        self.assertEqual((len(asked), self.stories("Mummy")[0]["id"]), (count, later))
+
     def test_people_who_join_later(self):
         private, open_ = self.tell("Arjun", "Mummy"), self.tell("Arjun", everyone=True)
         dadi = self.host.post("/api/people", data={"name": "Dadi"}).json()["id"]
@@ -171,6 +202,44 @@ class Day(unittest.TestCase):
             self.assertEqual((answer.status_code, host.get(f"/api/days/{cid}/stories").status_code), (404, 404))
         for address in (f"/api/conversations/{self.cid}/recordings", f"/api/boards/{self.cid}/notes"):
             self.assertEqual(self.host.post(address, files={"file": ("x", self.tone)}).status_code, 404)
+
+
+class Question(unittest.TestCase):
+    """The rules around the AI. engine/check_follow_up.py tries the AI itself."""
+    SAID = ["We played cricket after school.", "Then Ravi hit a six.", "Coach clapped."]
+    FINE = {"answer": "nothing", "answered": False, "takes_for_granted": "Ravi hit a six", "said_in": "s2", "wrong": False, "kind": True}
+    IDEA = {"sentence_id": "s2", "about": "a six", "question": "How did Ravi hit it?"}
+
+    def ask(self, pain=(False, False), ideas=(IDEA,), checks=(FINE, FINE)):
+        left = {"painful": [{"words": "", "painful": p} for p in pain], "questions": [{"questions": list(ideas)}, {"questions": []}], "answer": list(checks)}
+        calls = []
+
+        def answer(client, system, user, schema, validate, **_):
+            kind = next(k for k in left if k in schema["properties"])
+            calls.append(kind)
+            return left[kind].pop(0)
+        with patch.object(follow_up.llm, "ask", answer):
+            return follow_up.find(None, self.SAID), calls
+
+    def test_a_question_comes_from_a_sentence_the_child_said(self):
+        self.assertEqual(self.ask()[0], (1, "How did Ravi hit it?"))
+        for change in ({"sentence_id": "s9"}, {"sentence_id": "s1"}, {"sentence_id": "none"}, {"about": "a goal"}, {"about": ""},
+                       {"question": "How did Ramesh and Ravi hit it?"}, {"question": "Tell me about it"}):
+            self.assertIsNone(self.ask(ideas=[{**self.IDEA, **change}])[0], change)
+
+    def test_one_doubt_is_enough_for_no_question(self):
+        for change in ({"answered": True}, {"said_in": "none"}, {"said_in": "s4"}, {"wrong": True}, {"kind": False}):
+            self.assertIsNone(self.ask(checks=[self.FINE, {**self.FINE, **change}])[0], change)
+
+    def test_a_painful_story_is_not_even_thought_about(self):
+        for pain in ((True, False), (False, True), (True, True)):
+            found, calls = self.ask(pain=pain)
+            self.assertEqual((found, set(calls)), (None, {"painful"}))
+
+    def test_every_part_of_a_long_story_is_read(self):
+        parts = follow_up._parts([f"Sentence {n} " + "x" * 200 for n in range(200)])
+        self.assertGreater(len(parts), 3)
+        self.assertEqual(sum(p.count("\n") for p in parts), 200)
 
 
 class OlderDatabase(unittest.TestCase):
