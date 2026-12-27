@@ -3,10 +3,9 @@ import type { Photo } from '../api';
 import boat from '../data/media/houseboat.svg';
 import train from '../data/media/station.svg';
 import hills from '../data/media/tea-hills.svg';
-import type { Mood } from '../engine/mood.ts';
 import { useMotion } from '../story/dotHelpers.ts';
 import { Chai, Hanging, Mic, Peg, Sticker } from './art';
-import { Scenery, Settled, type Look } from './Scenery';
+import { Scenery, type Look } from './Scenery';
 import './scene.css';
 
 type Space = Pick<Look, 'W' | 'H' | 'l' | 'r' | 't' | 'b'>;
@@ -31,14 +30,13 @@ function useSpace(ref: RefObject<HTMLDivElement | null>) {
 }
 
 interface Props {
-  mood: Mood;
   getLevel(): number;
   /** The photos everyone here shares. null: this kind of room has none, so only drawings hang there. */
   photos: Photo[] | null;
 }
 
-/** Behind the paper: a rope with the family's photos, and a view that follows the title and the story. Only decoration, so screen readers skip it. */
-export const Backdrop = memo(function Backdrop({ mood, getLevel, photos }: Props) {
+/** Behind the paper: a rope with the family's photos, and a city on Diwali night. It is the same everywhere. Only decoration, so screen readers skip it. */
+export const Backdrop = memo(function Backdrop({ getLevel, photos }: Props) {
   const back = useRef<HTMLDivElement>(null), space = useSpace(back), { reduce } = useMotion();
   useEffect(() => {
     if (reduce) return;
@@ -63,15 +61,15 @@ export const Backdrop = memo(function Backdrop({ mood, getLevel, photos }: Props
   const look = useMemo<Look | null>(() => space && { ...space, side: space.l, wide: space.l > 400, narrow: space.l < 150 }, [space]);
   return (
     <>
-      <div ref={back} className="backdrop" data-time={mood.time} aria-hidden="true" style={{ height: space?.H }}>
-        {look && <><Scenery mood={mood} {...look} /><Rope look={look} photos={photos} /></>}
+      <div ref={back} className="backdrop" aria-hidden="true" style={{ height: space?.H }}>
+        {look && <><Scenery {...look} /><Rope look={look} photos={photos} /></>}
       </div>
-      <div className="foredrop" data-snow={mood.weather === 'snow'} aria-hidden="true">
-        {look && <><Settled {...look} />{[look.l + (look.narrow ? 34 : 90), look.r - (look.narrow ? 34 : 90)].map((x, i) => <Peg key={i} x={x} y={ropeAt(look)(x)} turn={i ? -3 : 4} />)}</>}
+      <div className="foredrop" aria-hidden="true">
+        {look && [look.l + (look.narrow ? 34 : 90), look.r - (look.narrow ? 34 : 90)].map((x, i) => <Peg key={i} x={x} y={ropeAt(look)(x)} turn={i ? -3 : 4} />)}
       </div>
     </>
   );
-}, (a, b) => a.mood === b.mood && a.getLevel === b.getLevel && srcs(a.photos) === srcs(b.photos));
+}, (a, b) => a.getLevel === b.getLevel && srcs(a.photos) === srcs(b.photos));
 
 const srcs = (photos: Photo[] | null) => photos && photos.map((p) => p.small_url).join();
 const ropeAt = ({ W, t }: Space) => (x: number) => t - 24 + 16 * (1 - (2 * x / W - 1) ** 2);

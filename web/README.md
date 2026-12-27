@@ -14,7 +14,7 @@ Screens are listed in `src/main.tsx`:
 - `/join/<token>`: a private link. It goes straight to the room.
 - `/card/<id>`: one private card (`CardPage.tsx`), drawn by `scrapbook/Private.tsx`. `CardInbox.tsx` lists the cards on the board and the list screen.
   On a work board it is one plain sheet (`PlainCard.tsx`). `LoginForm.tsx` is the login, `WorkRoom.tsx` what everyone but the manager sees, and `components/SendAll.tsx` the manager's check.
-- `/c/<id>`: the conversation room. `src/pages/StoryRoom.tsx` is the screen, `src/story/` draws its sheet of paper with the pen, `src/scene/` the view behind it, `src/engine/mood.ts` picks that view from the title and the story, `src/engine/drafts.ts` keeps what is not saved yet, `src/engine/saathi.ts` decides when Saathi asks, `src/engine/storyRecorder.ts` records,
+- `/c/<id>`: the conversation room. `src/pages/StoryRoom.tsx` is the screen, `src/story/` draws its sheet of paper with the pen, `src/scene/` the view behind it, `src/engine/drafts.ts` keeps what is not saved yet, `src/engine/saathi.ts` decides when Saathi asks, `src/engine/storyRecorder.ts` records,
   and `src/engine/liveWords.ts` shows the words while you speak. `src/components/MemoryWall.tsx` shows everyone's photos on a
   turning block on phones and a wide stage on laptops (`PhotoRing.tsx`).
   In Our Day it asks who can hear the story before saving it (`components/WhoCanHear.tsx`), and `Days` in `DayStories.tsx` lists the days.

@@ -1,53 +1,18 @@
-/* The view behind the recording page. Colours come from tokens.css (".backdrop"). A layer that is not in the view is hidden, so it also stops moving. */
-.backdrop { position: absolute; inset: 0 0 auto; z-index: 0; overflow: hidden; --level: 0; --px: 0; --py: 0; }
+/* The view behind the recording page. Colours come from tokens.css (".backdrop"). */
+.backdrop { position: absolute; inset: 0 0 auto; z-index: 0; overflow: hidden; background: var(--sc-night); --level: 0; --px: 0; --py: 0; }
 .foredrop { position: absolute; inset: 0 0 auto; z-index: 1; pointer-events: none; }
 .story-stage { position: relative; z-index: 1; }
-.scenery, .sc-sky, .sc-fall, .sc-lanterns, .sc-fill { position: absolute; inset: 0; }
+.sc-lanterns, .sc-fill { position: absolute; inset: 0; }
 .sc-fill { width: 100%; height: 100%; }
 /* On a rope the paper needs no tape. */
 .backdrop ~ .story-stage .sheet::before { display: none; }
-/* The view behind the title is lighter by day. */
-.studio:has(.backdrop[data-time='day']) .header :is(h1, .room-type) { color: var(--ink); }
-.studio:has(.backdrop[data-time='day']) .header h1 { max-width: calc(62vw - 260px); }
 
-/* ---------- which layers are in the view ---------- */
-.sc-sky, .sc-place, .sc-fall, .sc-stars, .sc-sun, .sc-moon, .sc-clouds, .sc-lanterns, .sc-peaks, .sc-tip { opacity: 0; visibility: hidden; transition: opacity 2.2s, transform 2.6s ease-in-out, visibility 0s 2.6s; }
-[data-time='day'] > .sc-sky[data-is='day'], [data-time='evening'] > .sc-sky[data-is='evening'], [data-time='night'] > .sc-sky[data-is='night'],
-[data-place='hills'] .sc-place[data-is='hills'], [data-place='sea'] .sc-place[data-is='sea'], [data-place='city'] .sc-place[data-is='city'],
-[data-weather='snow'] :is(.sc-fall[data-is='snow'], .sc-peaks, .sc-tip), [data-weather='rain'] .sc-fall[data-is='rain'], [data-festive='true'] .sc-lanterns,
-.scenery:not([data-time='day'], [data-weather='rain']) .sc-stars, .scenery[data-time='day']:not([data-weather='rain']) .sc-sun,
-.scenery[data-time='night']:not([data-weather='rain'], [data-festive='true']) .sc-moon,
-.scenery:is([data-time='day'], [data-weather='rain']) .sc-clouds { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
-.scenery path, .scenery rect { transition: fill 2.2s; }
-[data-time='evening'] .sc-stars { opacity: 0.45 !important; }
-.sc-clouds { opacity: 0.75 !important; } .scenery:not([data-time='day'], [data-weather='rain']) .sc-clouds { opacity: 0 !important; } [data-weather='rain'] .sc-clouds { opacity: 0.4 !important; }
-
-/* ---------- sky ---------- */
-.sc-sky[data-is='day'] { background: var(--sc-day); }
-.sc-sky[data-is='evening'] { background: var(--sc-evening); }
-.sc-sky[data-is='night'] { background: var(--sc-night); }
-[data-weather='rain'] .sc-sky { filter: saturate(0.6) brightness(0.86); }
+/* ---------- the city ---------- */
 .sc-star { fill: var(--sc-star); animation: sc-twinkle 4s ease-in-out infinite alternate; animation-delay: calc(var(--n) * -1.3s); }
-.sc-sun { fill: var(--sc-sun); transform: translateY(190px); }
-.sc-moon { fill: var(--sc-moon); transform: translateY(120px); }
-.sc-clouds { fill: var(--sc-cloud); }
-[data-weather='rain'] .sc-clouds { fill: var(--sc-cloud-rain); }
-.sc-clouds path { animation: sc-drift 26s ease-in-out infinite alternate; }
-
-/* ---------- land ---------- */
-.sc-far, .sc-cape { fill: var(--far); } .sc-mid { fill: var(--mid); } .sc-near, .sc-pine { fill: var(--near); } .sc-wall { fill: var(--wall); } .sc-roof { fill: var(--roof); } .sc-pane { fill: var(--lit); }
-.sc-rock { fill: var(--rock); } .sc-cap, .sc-tip { fill: var(--cap); } .sc-water { fill: var(--water); } .sc-sand { fill: var(--sand); } .sc-dhow { fill: var(--sc-hull); } .sc-sail { fill: var(--sc-sail); }
-[data-weather='snow'] .sc-pine { fill: var(--sc-pine-snow); }
-.sc-wave { fill: none; stroke: var(--sc-foam); stroke-width: 2; opacity: 0.35; animation: sc-lap 3.6s ease-in-out infinite alternate; animation-delay: calc(var(--n) * -0.9s); }
-.sc-palm path { fill: none; stroke: var(--palm); stroke-linecap: round; }
-
-/* ---------- snow, rain, lanterns ---------- */
-.sc-fall { color: var(--sc-snow); }
-.sc-fall[data-is='rain'] { color: var(--sc-drop); }
+.sc-far { fill: var(--sc-far); }
+.sc-near { fill: var(--sc-near); }
+.sc-pane { fill: var(--sc-lit); }
 .sc-lanterns i { position: absolute; width: 20px; height: 26px; border-radius: 9px 9px 5px 5px; scale: var(--z); background: var(--sc-lantern); box-shadow: 0 0 22px var(--sc-lantern-glow); animation: sc-float var(--s) ease-in-out infinite alternate; }
-.sc-settled { position: absolute; height: 26px; overflow: visible; transform: scaleY(0); transform-origin: 50% 16px; opacity: 0; transition: transform 5s ease-out, opacity 1.5s; }
-.sc-settled path { fill: var(--sc-snow); }
-[data-snow='true'] > .sc-settled { transform: none; opacity: 1; }
 
 /* ---------- the rope and what hangs on it ---------- */
 .sc-rope { fill: none; stroke: var(--sc-rope); stroke-width: 4; }
@@ -67,8 +32,6 @@
 .sc-steam { animation: sc-steam 3.4s ease-in-out infinite alternate; }
 
 @keyframes sc-twinkle { from { opacity: 0.22; } to { opacity: 0.8; } }
-@keyframes sc-drift { to { translate: 34px 0; } }
-@keyframes sc-lap { to { translate: 16px 2px; } }
 @keyframes sc-float { to { transform: translate(10px, -46px); } }
 @keyframes sc-sway { from { transform: rotate(-1.3deg); } to { transform: rotate(1.3deg); } }
 @keyframes sc-steam { from { opacity: 0.35; transform: translateY(3px); } to { opacity: 0.95; transform: translateY(-3px); } }

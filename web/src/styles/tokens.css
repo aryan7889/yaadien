@@ -169,18 +169,11 @@
   --hand: 'Segoe Print', 'Bradley Hand', 'Noteworthy', 'Dancing Script', 'Comic Neue', cursive; }
 
 /* ---------- the view behind the recording page ---------- */
-.backdrop, .foredrop { --sc-day: linear-gradient(#2c5a7a 0, #3f7594 22%, #8fbccb 82%); --sc-evening: linear-gradient(#16212d, #26394d 45%, #4a6874 78%); --sc-night: linear-gradient(#0c131d, #14212f 55%, #20394a 90%);
-  --sc-star: #e8f1f5; --sc-sun: #fff1c4; --sc-moon: #f3f1df; --sc-cloud: #e9f2f4; --sc-cloud-rain: #9fb1bd; --sc-snow: #ffffff; --sc-drop: #e3f0f6; --sc-foam: #dcebf0; --sc-hull: #1b2b36; --sc-sail: #dfeae6; --sc-pine-snow: #2a4a4d;
+.backdrop, .foredrop { --sc-night: linear-gradient(#0c131d, #14212f 55%, #20394a 90%);
+  --sc-star: #e8f1f5; --sc-far: #1d2f40; --sc-near: #132629; --sc-lit: #ffdf94;
   --sc-lantern: radial-gradient(circle at 50% 80%, #fff2c0, #f0c76a 55%, #c99a4a); --sc-lantern-glow: #ffdf9488;
   --sc-rope: #b9ab8a; --sc-wire: #7c8f8a; --sc-bulb: #fff3cf; --sc-peg: #d8c8a4; --sc-peg-deep: #c4b189; --sc-spring: #8d9aa3; --sc-shade: #0005; --sc-frame: #e4ebe8; --sc-pencil: #586c7c; --sc-edge: #f7f8f5;
   --sc-stand: #2b4152; --sc-arm: #4d8f72; --sc-body: #6db58d; --sc-grille: #dfeae6; --sc-mesh: #8fb0ab; --sc-lamp: #f5f5ef; --sc-lamp-on: #ffe28a; --sc-glass: #dcebf0; --sc-tea: #a98a68; --sc-froth: #c9b08f; --sc-gleam: #ffffff66; --sc-steam: #b9cbd6; }
-.scenery { --far: #2d4459; --mid: #26404c; --near: #1c3438; --wall: #1a2d37; --roof: #14232c; --lit: #ffe3a0; --rock: #33495d; --cap: #b9cbd8; --water: #24475a; --sand: #4f5b58; --palm: #1f4036; }
-.scenery[data-time='day'] { --far: #6f9fae; --mid: #6a9c80; --near: #3f7458; --wall: #e6ebe4; --roof: #46627b; --lit: #7f9aa6; --rock: #7f9db0; --cap: #ffffff; --water: #4f93a8; --sand: #d9cfae; --palm: #2f6b4f; }
-.scenery[data-time='night'] { --far: #1d2f40; --mid: #1a2e38; --near: #132629; --wall: #12212a; --roof: #0e1a22; --lit: #ffdf94; --rock: #22364a; --cap: #8ea6b8; --water: #152f3f; --sand: #38454a; }
-.scenery[data-weather='snow'] { --mid: #7f98a8; --near: #a9bcc7; --roof: #dbe6ec; }
-.scenery[data-weather='snow'][data-time='day'] { --far: #a9c3cf; --mid: #d8e5ea; --near: #f1f6f7; --roof: #ffffff; --wall: #6d8598; }
-.scenery[data-weather='snow'][data-time='night'] { --mid: #4c6476; --near: #7089a0; --roof: #a9bccb; }
-.scenery[data-place='city'][data-time='day'] { --far: #83a5b4; --mid: #6a8b9c; --near: #55788b; --lit: #c9dbe2; }
 
 /* ---------- "What I missed": a corkboard in a wooden frame, papers and pins ---------- */
 .mb, .mb-modal { --mb-cork: #c08e58; --mb-cork-light: #d9ad78; --mb-wood: #a9713f; --mb-wood-light: #cf9a62; --mb-wood-deep: #6e4322; --mb-shade: #2a1609;
