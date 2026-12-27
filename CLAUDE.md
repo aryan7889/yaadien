@@ -117,6 +117,9 @@ The full spec is `docs/spec.pdf`.
 - The memory wall (`web/src/components/MemoryWall.tsx`, `server/photos.py`) holds the shared photos of memory conversations and of family and
   friends boards, never of work boards. Everyone there sees them all, so they are never part of a private card or its design. Only the person who
   added a photo can caption or remove it. Hidden details inside a photo, such as its place, are dropped before saving.
+- The recording screen of every room is `web/src/story/`: a sheet of paper in warm colours (`.room` and `.sheet` in `tokens.css`). `PenWords.tsx` uncovers
+  each word under a pen; `engine/pen.ts` decides how fast and which words are safe to write. A word is uncovered whole, never letter by letter,
+  because Indian scripts would break. Saathi is `DotAgent.tsx`, code the user brought. `AIAvatar` and `LiveTranscription` now serve only the demo studio.
 - Saathi's question is `engine/question.py`, `live.question`, `web/src/engine/saathi.ts` (when to ask) and `hooks/useSaathi.ts`. It is text only, for
   memory conversations only, and gets nothing but the speaker's own words. Code refuses a question about something they did not say or a
   painful story; a problem means no question. After changing its prompt run `engine/check_questions.py` (real Sarvam credits).

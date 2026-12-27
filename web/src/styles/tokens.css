@@ -157,6 +157,22 @@
 .sb [data-paper='linen'] { --paper-1: #d9cfc0; --paper-2: #c0b4a2; --paper-ink: #2c2722; }
 .sb [data-paper='night'] { --paper-1: #2a2b34; --paper-2: #1d1e26; --paper-ink: #efe8d8; }
 
+/* ---------- the room where a story is recorded: a warm wooden table instead of the night, and a sheet of paper on it ---------- */
+.room { --night: #15110d; --midnight: #241b14; --slate: #4a3b2f; --steel: #6b5240; --mist: #b5a392;
+  --ground: #15110d; --well: #0e0b08; --surface: #1d1712; --raise: #2a211a; --raise-2: #44372c; --panel: linear-gradient(180deg, #241c16, #1b1510 55%, #15110d);
+  --glass: color-mix(in srgb, #1d1712 84%, transparent); --scrim: color-mix(in srgb, #0e0b08 76%, transparent);
+  --tint-1: color-mix(in srgb, var(--mist) 8%, transparent); --tint-2: color-mix(in srgb, var(--mist) 14%, transparent); --tint-3: color-mix(in srgb, var(--mist) 25%, transparent);
+  --line: color-mix(in srgb, var(--mist) 16%, transparent); --line-strong: color-mix(in srgb, var(--mist) 30%, transparent);
+  --ink-2: #cdc2b2; --ink-3: #a99c8c; --light-room: #33261c;
+  --room: radial-gradient(70% 60% at 50% 18%, #3a2c21 0%, color-mix(in srgb, #241b14 60%, transparent) 52%, transparent 85%), #15110d; }
+.sheet { color-scheme: light; --page-paper: #f2eadb; --page-rule: #e6dcc9; --page-margin: #e3c3b4; --page-tape: #d8c39ae0; --page-note: #f8efcf; --page-wet: #14100c;
+  --page-shadow: 0 1px 0 #fffaf0 inset, 0 2px 5px #0003, 0 24px 60px #0007;
+  --pen-barrel: #6d3a26; --pen-grip: #2b211a; --pen-gold: #c79a4b; --pen-shine: #b9775499; --pen-shade: #4a341f26;
+  --ink: #2f2720; --ink-2: #5e5245; --ink-3: #6f6253; --amber: #87492c; --focus: #87492c; --mist: #7d6d5b;
+  --well: #fbf6ec; --surface: #fbf6ec; --raise: #e6dac5; --raise-2: #cfc0a7; --glass: #fbf6ecb3; --tint-1: #7d6d5b14; --tint-2: #7d6d5b26; --tint-3: #7d6d5b40;
+  --line: #7d6d5b33; --line-strong: #7d6d5b73; --danger-wash: #a8432b1f; --danger-ink: #8a2f1a; --shadow-1: 0 3px 10px #4a341f24; --on-light: #fbf6ec;
+  --hand: 'Segoe Print', 'Bradley Hand', 'Noteworthy', 'Dancing Script', 'Comic Neue', cursive; }
+
 /* ---------- "What I missed": a corkboard in a wooden frame, papers and pins ---------- */
 .mb, .mb-modal { --mb-cork: #c08e58; --mb-cork-light: #d9ad78; --mb-wood: #a9713f; --mb-wood-light: #cf9a62; --mb-wood-deep: #6e4322; --mb-shade: #2a1609;
   --mb-ink: #2b221b; --mb-ink-2: #54463a; --mb-pen: #27457d; --mb-red: #a83226; --mb-green-ink: #2f5f38; --mb-rule: #a9bccd; --mb-marker: #ffe27a;

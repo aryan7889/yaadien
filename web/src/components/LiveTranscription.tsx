@@ -13,15 +13,11 @@ interface Props {
   /** Left out where corrections would be lost. */
   onEdit?(id: string, text: string): void;
   onOpenMedia(id: string): void;
-  /** Saathi's question, in text. */
-  question?: string | null;
-  /** Replaces the text shown before the recording starts. */
-  welcome?: ReactNode;
   /** Shown after the last line once the recording has ended. */
   epilogue?: ReactNode;
 }
 
-export function LiveTranscription({ state, simulated, getLevel, onEdit, onOpenMedia, question, welcome, epilogue }: Props) {
+export function LiveTranscription({ state, simulated, getLevel, onEdit, onOpenMedia, epilogue }: Props) {
   const { status, muted, segments, live, participants, media } = state;
   const scroller = useRef<HTMLDivElement>(null);
   const pinned = useRef(true);
@@ -70,11 +66,10 @@ export function LiveTranscription({ state, simulated, getLevel, onEdit, onOpenMe
       </div>
 
       {state.problem && <p className="problem" role="alert">{state.problem}</p>}
-      <div role="status">{question && <p className="saathi-asks"><span>Saathi asks</span><strong dir="auto">{question}</strong></p>}</div>
       {status === 'paused' && <CapturedSoFar segments={segments} nameOf={(id) => nameOf(id, participants)} />}
 
       <div className="transcript-scroll" ref={scroller} onScroll={onScroll} tabIndex={0} role="log" aria-label="Transcript">
-        {status === 'ready' ? welcome ?? (
+        {status === 'ready' ? (
           <div className="welcome">
             <h2>Talk it through. Every word lands here.</h2>
             <p>

@@ -1,0 +1,52 @@
+/* The recording screen: a sheet of paper on a warm table. Colours come from tokens.css (".room" and ".sheet"). */
+.story-stage { display: flex; justify-content: center; min-height: max(520px, calc(100svh - 270px)); padding: 20px var(--gutter) 62px; }
+.story-stage:is([data-status='live'], [data-status='paused']) { height: max(520px, calc(100svh - 270px)); }
+.sheet { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 860px; padding: 24px clamp(20px, 4vw, 54px) 26px clamp(34px, 5.500vw, 74px); color: var(--ink); background: linear-gradient(90deg, transparent calc(var(--margin) - 1px), var(--page-margin) 0 var(--margin), transparent 0), var(--page-paper); border-radius: 4px; box-shadow: var(--page-shadow); --margin: clamp(20px, 3.6vw, 52px); }
+.sheet::before { content: ''; position: absolute; top: -12px; left: 50%; width: 112px; height: 25px; translate: -50% 0; rotate: -1.5deg; background: var(--page-tape); }
+.dots { position: relative; aspect-ratio: 1; user-select: none; }
+.sheet .saathi-dots { position: absolute; z-index: 1; top: 16px; right: clamp(14px, 3vw, 36px); width: clamp(96px, 11vw, 136px); pointer-events: none; }
+.sheet .listening { min-height: 40px; padding-right: 150px; }
+.sheet .problem { max-width: calc(100% - 150px); }
+.sheet .welcome { max-width: 620px; margin: auto 0; padding-top: 14px; }
+.sheet .welcome h2 { max-width: calc(100% - 60px); }
+.sheet .sheet-topic { flex: none; margin-top: 12px; letter-spacing: 0; max-width: calc(100% - 150px); font: var(--w-title) var(--size-lead)/1.35 var(--display); color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* The rules belong to the words, so they move together. */
+.sheet-scroll { position: relative; flex: 1 1 auto; min-height: 120px; margin-top: 2px; padding: 34px 0 10px; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--page-rule) transparent; mask-image: linear-gradient(transparent, #000 20px); }
+.pen-page { --row: 42px; position: relative; min-height: 100%; padding-right: 48px; background: repeating-linear-gradient(transparent 0 calc(var(--row) - 10px), var(--page-rule) 0 calc(var(--row) - 8px), transparent 0 var(--row)); }
+.pen-page p { font: 600 clamp(1.25rem, 2vw, 1.55rem)/var(--row) var(--hand); overflow-wrap: anywhere; }
+.pen-word { display: inline-block; max-width: 100%; line-height: var(--row); vertical-align: top; opacity: 0; color: var(--page-wet); }
+.pen-word[data-now], .pen-word[data-written] { opacity: 1; }
+.pen-word[data-written] { color: var(--ink); transition: color 1.8s; }
+.pen { position: absolute; top: 0; left: 0; width: 0; height: 0; pointer-events: none; will-change: transform; }
+.pen svg { position: absolute; left: -8px; top: -60px; width: 68px; height: 68px; overflow: visible; }
+.pen-barrel { fill: var(--pen-barrel); }
+.pen-grip { fill: var(--pen-grip); }
+.pen-gold { fill: var(--pen-gold); }
+.pen-shine { fill: none; stroke: var(--pen-shine); stroke-width: 1.2; stroke-linecap: round; }
+.pen-slit { fill: var(--pen-grip); stroke: var(--pen-grip); stroke-width: 0.6; }
+.pen-shade { fill: var(--pen-shade); transform: translate(calc(var(--lift, 0) * 4px), calc(var(--lift, 0) * 7px)); }
+.pen-hint { position: absolute; top: 34px; left: 78px; right: 20px; font-size: var(--size-body); line-height: 42px; color: var(--ink-2); }
+[data-status='paused'] .pen { opacity: 0.55; }
+
+.sheet .saathi-asks { align-self: start; max-width: 100%; margin-top: 14px; background: var(--page-note); border: 0; border-radius: 3px; rotate: -0.4deg; box-shadow: var(--shadow-1); }
+.sheet .saathi-asks strong { font-size: 1.2rem; }
+.story-stage[data-status='ended'] .sheet-scroll { flex: none; max-height: 38svh; min-height: 0; }
+.story-stage[data-status='ended'] .pen-page { padding-right: 0; }
+.sheet .story-card { max-width: 560px; }
+.sheet .jump { bottom: 24px; }
+
+@media (max-width: 820px) {
+  .story-stage, .story-stage:is([data-status='live'], [data-status='paused']) { min-height: max(460px, calc(100svh - 190px)); padding: 16px 14px 22px; }
+  .story-stage:is([data-status='live'], [data-status='paused']) { height: max(460px, calc(100svh - 190px)); }
+  .sheet { padding: 18px 16px 20px 30px; --margin: 17px; }
+  .sheet .saathi-dots { top: 10px; right: 10px; width: 84px; }
+  .sheet .listening { padding-right: 88px; }
+  .sheet .listening .waveform { max-width: 90px; }
+  .sheet .problem { max-width: none; margin-top: 44px; }
+  .sheet .welcome { padding-top: 40px; }
+  .sheet .welcome h2 { max-width: none; }
+  .sheet .sheet-topic { max-width: calc(100% - 88px); }
+  .pen-page { --row: 40px; padding-right: 36px; }
+  .pen svg { scale: 0.86; transform-origin: 8px 60px; }
+}

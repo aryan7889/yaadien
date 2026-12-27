@@ -1,10 +1,8 @@
 import { FileAudio, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api, messageOf, type Conversation, type Member, type Place } from '../api';
-import { AIAvatar } from '../components/AIAvatar';
 import { AudioPlayer } from '../components/AudioPlayer';
 import { ConversationControls } from '../components/ConversationControls';
-import { LiveTranscription } from '../components/LiveTranscription';
 import { Modal } from '../components/Modal';
 import { isClear, NOBODY_YET, WhoCanHear } from '../components/WhoCanHear';
 import { STORY_LANGUAGES } from '../data/languages';
@@ -15,6 +13,7 @@ import { useSaathi } from '../hooks/useSaathi';
 import { useRecordingClock } from '../hooks/useRecordingClock';
 import { Link, navigate, postcardsPath, setLeaveGuard } from '../router';
 import type { ConversationState } from '../state/types';
+import { StoryPage } from '../story/StoryPage';
 import { CardInbox } from './CardInbox';
 import { asParticipant, isBoard, NOTICE } from './people';
 
@@ -195,13 +194,8 @@ export function StoryRoom({ room, me, onChanged, children }: Props) {
 
   return (
     <>
-      <div className="stage">
-        <AIAvatar asks={room.type === 'memory'} state={saathi.mood} getLevel={recorder.getLevel} />
-        <LiveTranscription
-          state={{ ...state, problem: problem || (live && !wordsWork ? NO_WORDS : null) }} simulated={false} getLevel={recorder.getLevel}
-          onOpenMedia={() => {}} question={saathi.question} welcome={welcome} epilogue={review}
-        />
-      </div>
+      <StoryPage state={state} mood={saathi.mood} getLevel={recorder.getLevel} topic={room.question || room.title} wordsWork={wordsWork}
+        problem={problem || (live && !wordsWork ? NO_WORDS : null)} question={saathi.question} welcome={welcome} review={review} />
       <div className="deck" data-solo={!room.is_host}>
         {!draft && (
           <ConversationControls
