@@ -47,7 +47,7 @@ The full spec is `docs/spec.pdf`.
 
 - `web/`: the finished pages (React, Vite, three.js). Keep their design and replace the simulated parts. The front
   screen (`/`) is always the landing page in `web/src/landing/`; do not change it unless asked. Colours live
-  only in `web/src/styles/tokens.css`. Read `web/README.md` first.
+  only in `web/src/styles/tokens.css`. The front page keeps the orange of `:root`; every page inside the app is quiet blue with green (`.page, .room`). Read `web/README.md` first.
 - `server/`: the app's server (FastAPI). Every endpoint checks who is asking, and a refusal always looks like "not
   found". Join links are secret: store only their hash and never log them.
 - `engine/`: the working Sarvam pipeline (Python). The app uses `transcribe`, `points`, `clips` and `llm`, for any
@@ -117,7 +117,7 @@ The full spec is `docs/spec.pdf`.
 - The memory wall (`web/src/components/MemoryWall.tsx`, `server/photos.py`) holds the shared photos of memory conversations and of family and
   friends boards, never of work boards. Everyone there sees them all, so they are never part of a private card or its design. Only the person who
   added a photo can caption or remove it. Hidden details inside a photo, such as its place, are dropped before saving.
-- The recording screen of every room is `web/src/story/`: a sheet of paper on a blue-green table (`.room` and `.sheet` in `tokens.css`). `PenWords.tsx` uncovers
+- The recording screen of every room is `web/src/story/`: a sheet of paper on a quiet blue table (`.sheet` in `tokens.css`). `PenWords.tsx` uncovers
   each word under a pen; `engine/pen.ts` decides how fast and which words are safe to write. A word is uncovered whole, never letter by letter,
   because Indian scripts would break. Saathi is `DotAgent.tsx`, code the user brought. `AIAvatar` and `LiveTranscription` now serve only the demo studio.
 - Saathi's question is `engine/question.py`, `live.question`, `web/src/engine/saathi.ts` (when to ask) and `hooks/useSaathi.ts`. It is text only, for

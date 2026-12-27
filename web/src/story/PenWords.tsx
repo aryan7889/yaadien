@@ -90,9 +90,9 @@ function Pen() {
       <g transform="rotate(40)">
         <path className="pen-barrel" d="M-4.4 -27 H4.4 L4.8 -58 Q4.6 -67 0 -69 Q-4.6 -67 -4.8 -58Z" />
         <path className="pen-shine" d="M-2 -31 L-2.2 -58" />
-        <path className="pen-gold" d="M-4.5 -29.500 H4.5 V-27 H-4.5Z M-4.700 -52 H4.700 V-50.500 H-4.700Z M3.4 -51 H5.800 L5.400 -36 Q4.900 -34 4.400 -36Z" />
+        <path className="pen-metal" d="M-4.5 -29.500 H4.5 V-27 H-4.5Z M-4.700 -52 H4.700 V-50.500 H-4.700Z M3.4 -51 H5.800 L5.400 -36 Q4.900 -34 4.400 -36Z" />
         <path className="pen-grip" d="M-4.2 -27 H4.2 L3.300 -17.500 H-3.300Z" />
-        <path className="pen-gold" d="M0 0 L-3.600 -11 Q-4 -15 -3 -17.500 H3 Q4 -15 3.600 -11Z" />
+        <path className="pen-metal" d="M0 0 L-3.600 -11 Q-4 -15 -3 -17.500 H3 Q4 -15 3.600 -11Z" />
         <path className="pen-slit" d="M0 -1.500 V-10" />
         <circle className="pen-slit" cx="0" cy="-11" r="0.9" />
       </g>

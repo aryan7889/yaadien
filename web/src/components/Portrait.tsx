@@ -2,12 +2,12 @@ import type { Participant } from '../state/types';
 
 /** The pixel scene draws people in the same colours. */
 export const LOOKS = [
-  { bg: 'var(--moss)', skin: '#d79a72', hair: '#2a1410', top: 'var(--amber)', long: true },
-  { bg: 'var(--sage)', skin: '#b87a52', hair: '#17100e', top: 'var(--ember)', long: false },
-  { bg: 'var(--ember-deep)', skin: '#e2ab85', hair: '#4a2415', top: 'var(--ivory)', long: true },
+  { bg: 'var(--moss)', skin: '#d79a72', hair: '#2a1410', top: 'var(--person-1)', long: true },
+  { bg: 'var(--sage)', skin: '#b87a52', hair: '#17100e', top: 'var(--person-2)', long: false },
+  { bg: 'var(--person-3)', skin: '#e2ab85', hair: '#4a2415', top: 'var(--ivory)', long: true },
   { bg: 'var(--forest)', skin: '#a56a45', hair: '#0f0b0a', top: 'var(--sage)', long: false },
-  { bg: 'var(--leaf)', skin: '#c98a62', hair: '#6d3a1c', top: 'var(--ember)', long: false },
-  { bg: 'var(--amber-deep)', skin: '#8f5a3b', hair: '#1a0f0c', top: 'var(--forest)', long: true },
+  { bg: 'var(--leaf)', skin: '#c98a62', hair: '#6d3a1c', top: 'var(--person-2)', long: false },
+  { bg: 'var(--person-4)', skin: '#8f5a3b', hair: '#1a0f0c', top: 'var(--forest)', long: true },
 ];
 
 export const PORTRAIT_COUNT = LOOKS.length;

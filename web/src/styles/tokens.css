@@ -21,6 +21,11 @@
   --moss: #294a39;
   --leaf: #3f6d4c;
   --sage: #93b09a;
+  /* Clothes and backgrounds of the drawn portraits. */
+  --person-1: #e6ad70;
+  --person-2: #d17b4d;
+  --person-3: #87492c;
+  --person-4: #8d6638;
 
   /* ---------- surfaces, from the ground up ---------- */
   --ground: var(--night);
@@ -157,20 +162,26 @@
 .sb [data-paper='linen'] { --paper-1: #d9cfc0; --paper-2: #c0b4a2; --paper-ink: #2c2722; }
 .sb [data-paper='night'] { --paper-1: #2a2b34; --paper-2: #1d1e26; --paper-ink: #efe8d8; }
 
-/* ---------- the room where a story is recorded: a table between blue and green instead of the night, and a sheet of paper on it ---------- */
-.room { --night: #0f161a; --midnight: #182529; --slate: #365059; --steel: #365059; --mist: #9fb7bc;
-  --ground: #121c20; --well: #0c1417; --surface: #182529; --raise: #213339; --raise-2: #365059; --panel: linear-gradient(180deg, #1d2f35, #182529 55%, #121c20);
-  --glass: color-mix(in srgb, #182529 84%, transparent); --scrim: color-mix(in srgb, #0c1417 76%, transparent);
-  --tint-1: color-mix(in srgb, var(--mist) 8%, transparent); --tint-2: color-mix(in srgb, var(--mist) 14%, transparent); --tint-3: color-mix(in srgb, var(--mist) 25%, transparent);
-  --line: color-mix(in srgb, var(--mist) 16%, transparent); --line-strong: color-mix(in srgb, var(--mist) 30%, transparent);
-  --ink: #edf1ee; --ink-2: #bfcccd; --ink-3: #97a8aa; --light-room: #2f4850;
-  --room: radial-gradient(62% 70% at 24% 14%, #30475d 0%, transparent 82%), radial-gradient(62% 70% at 78% 26%, #2d4b41 0%, transparent 82%), #121c20; }
-.sheet { color-scheme: light; --page-paper: #f4f4ec; --page-rule: #d6e2e2; --page-margin: #e6c4b8; --page-tape: #b3d0c6d8; --page-note: #e2efe6; --page-wet: #10272f;
+/* ---------- every page inside the app: a quiet blue with green. The front page keeps the night and the ember of :root.
+   The names stay the same, so --ember is the main accent, which is green here ---------- */
+.page, .room, .broken, .modal { --night: #101822; --midnight: #1b2836; --slate: #3b4f62; --steel: #48637b; --mist: #a3b6c6;
+  --ember: #6db58d; --amber: #a6d8b9; --ember-deep: #2f6b4f; --amber-deep: #47765f; --ember-bright: #83c7a0; --on-ember: #0d1b14; --focus: #a6d8b9;
+  --ember-line: #6db58d8c; --ember-wash: #6db58d2b; --glow: 0 6px 22px #6db58d2e; --glow-strong: 0 8px 28px #6db58d52; --light-amber: #6db58d1f;
+  --danger: #a93c4b; --danger-bright: #be5061; --danger-wash: #a93c4b42; --danger-ink: #efc3c8;
+  --ground: #16212d; --well: #0f1720; --surface: #1c2937; --raise: #263646; --raise-2: #3b4f62; --panel: linear-gradient(180deg, #223141, #1c2937 55%, #16212d);
+  --glass: #1c2937d6; --scrim: #0f1720c2; --tint-1: #a3b6c614; --tint-2: #a3b6c624; --tint-3: #a3b6c640; --line: #a3b6c629; --line-strong: #a3b6c64d;
+  --ink: #eef2f3; --ink-2: #c3ced7; --ink-3: #9dacb9; --light-room: #30455a;
+  --room: radial-gradient(80% 70% at 50% 10%, #30455a 0%, transparent 85%), #16212d;
+  --wall: radial-gradient(66% 62% at 56% 56%, #48637b 0%, transparent 78%), linear-gradient(180deg, #16212d 0%, #1f2e3d 16%, #30455a 58%, #263646 82%, #1b2836 100%);
+  --person-1: #dfe6e4; --person-2: #54799a; --person-3: #46627b; --person-4: #3f7a78;
+  background-color: var(--ground); color: var(--ink); }
+/* The sheet of paper a story is written on. */
+.sheet { color-scheme: light; --page-paper: #f5f5ef; --page-rule: #d8e2e8; --page-margin: #b5d3c3; --page-tape: #b4d4c3d8; --page-note: #e3f0e7; --page-wet: #13263a;
   --page-shadow: 0 1px 0 #ffffffb0 inset, 0 2px 5px #0003, 0 22px 54px #0005;
-  --pen-barrel: #2b5a70; --pen-grip: #1e2f37; --pen-gold: #c79a4b; --pen-shine: #ffffff55; --pen-shade: #1a2f382e; --dots-high: #2f5878; --dots-low: #3b7a62;
-  --ink: #203a45; --ink-2: #485f67; --ink-3: #566c73; --amber: #87492c; --focus: #87492c; --mist: #6b8790;
-  --well: #fbfcf8; --surface: #fbfcf8; --raise: #d6e2e2; --raise-2: #b3c6c8; --glass: #fbfcf8b3; --tint-1: #6b879014; --tint-2: #6b879026; --tint-3: #6b879040;
-  --line: #6b879033; --line-strong: #6b879073; --danger-wash: #a8432b1f; --danger-ink: #8a2f1a; --shadow-1: 0 3px 10px #1a2f3824; --on-light: #fbfcf8;
+  --pen-barrel: #2f6b4f; --pen-grip: #1f2f2a; --pen-metal: #aebac0; --pen-shine: #ffffff55; --pen-shade: #1c2c3c2e; --dots-high: #35597a; --dots-low: #3b8262;
+  --ink: #22364a; --ink-2: #4a5f70; --ink-3: #586c7c; --amber: #2f6b4f; --focus: #2f6b4f; --mist: #6d8598; --light-room: #d8e2e8;
+  --well: #fcfcf9; --surface: #fcfcf9; --raise: #d8e2e8; --raise-2: #b7c6d1; --glass: #fcfcf9b3; --tint-1: #6d859814; --tint-2: #6d859826; --tint-3: #6d859840;
+  --line: #6d859833; --line-strong: #6d859873; --danger-wash: #a93c4b1f; --danger-ink: #8a2937; --shadow-1: 0 3px 10px #1c2c3c24; --on-light: #fcfcf9;
   --hand: 'Segoe Print', 'Bradley Hand', 'Noteworthy', 'Dancing Script', 'Comic Neue', cursive; }
 
 /* ---------- "What I missed": a corkboard in a wooden frame, papers and pins ---------- */
