@@ -27,7 +27,7 @@ export function HomePage({ boards }: { boards: boolean }) {
   useEffect(load, [load]);
 
   if (problem) return <Message title="Your conversations could not be loaded"><p>{problem}</p><button type="button" className="btn primary" onClick={load}>Try again</button></Message>;
-  if (!data) return <Page night><main /></Page>;
+  if (!data) return <Page><main /></Page>;
 
   const list = data.all.filter((c) => isBoard(c.type) === boards);
   const shown = list.find((c) => c.id === picked);
@@ -36,7 +36,7 @@ export function HomePage({ boards }: { boards: boolean }) {
   const people = shown ? shown.members.map(asParticipant) : me ? [{ id: me.id, name: me.name, connected: true, ...face(me) }] : [];
 
   return (
-    <Page night>
+    <Page>
       <main className="home">
         <div className="home-list">
           <h2>{boards ? 'Boards' : 'Your conversations'}</h2>

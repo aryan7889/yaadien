@@ -87,7 +87,7 @@ export function RoomPage({ id, view, which }: Props) {
   return (
     <div className="room" data-type={room.type}>
       <div className="studio">
-        <Page title={room.title} action={<><span className="room-type">{typeLabel(room.type)}</span>{room.type === 'work' && <LogOut />}<ListLink /></>}>
+        <Page night={false} title={room.title} action={<><span className="room-type">{typeLabel(room.type)}</span>{room.type === 'work' && <LogOut />}<ListLink /></>}>
           <main>
             <StoryRoom key={me.id} room={room} me={me} onChanged={load}>{deck}</StoryRoom>
             {room.type === 'memory' ? (

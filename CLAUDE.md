@@ -126,7 +126,7 @@ The full spec is `docs/spec.pdf`.
   because Indian scripts would break. Saathi is `DotAgent.tsx`, code the user brought; it must stay interactive. `AIAvatar` and `LiveTranscription` now serve only the demo studio.
 - The view behind that sheet is `web/src/scene/`: a city on Diwali night, with stars, lanterns and no moon. It is the only background, the same in every
   room. The user does not want others. The shared photos hang on the rope, drawings where there are none.
-  `Night.tsx` puts the same city behind a whole page: your conversations and boards, private cards and a work board's feedback (`<Page night>`).
+  `Night.tsx` puts the same city behind every other page after the front one; only the room turns it off (`<Page night={false}>`), because it draws its own.
 - Saathi's question is `engine/question.py`, `live.question`, `web/src/engine/saathi.ts` (when to ask) and `hooks/useSaathi.ts`. It is text only, for
   memory conversations only, and gets nothing but the speaker's own words. Code refuses a question about something they did not say or a
   painful story; a problem means no question. After changing its prompt run `engine/check_questions.py` (real Sarvam credits).

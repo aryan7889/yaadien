@@ -5,8 +5,8 @@ import { CONVERSATIONS, Link } from '../router';
 import { Night } from '../scene/Night';
 import './pages.css';
 
-/** The frame of the plain screens: the studio's room with the same header. night: the city behind it, as on the recording page. */
-export function Page({ title, action, night = false, children }: { title?: string; action?: ReactNode; night?: boolean; children: ReactNode }) {
+/** The frame of every page after the front one: the same header, and the city at night behind it. The room draws the city itself, around its paper, so it turns this off. */
+export function Page({ title, action, night = true, children }: { title?: string; action?: ReactNode; night?: boolean; children: ReactNode }) {
   return (
     <div className="page" data-night={night}>
       {night && <Night />}

@@ -412,3 +412,17 @@ fieldset + .form-fields { margin-top: 36px; }
 .page[data-night='true'] .sb { background: none; }
 .page[data-night='true'] .sb-where { padding: 8px 14px; border-radius: var(--r-pill); background: var(--surface); }
 .page[data-night='true'] .sb-step[aria-disabled='true'] { background: var(--raise); }
+.page[data-night='true'] > main.page-message, .page[data-night='true'] .form-page form { border: 1px solid var(--line); border-radius: var(--r-l); background: color-mix(in srgb, var(--surface) 97%, transparent); padding: clamp(20px, 3.4vw, 44px); }
+.page[data-night='true'] > main.page-message { place-self: center; width: fit-content; max-width: calc(100% - 2 * var(--gutter)); margin-block: 24px; }
+.page[data-night='true'] > main.cards-page { background: none; }
+.page[data-night='true'] .cards { background: none; }
+.page[data-night='true'] .cards > :is(h2, p:not(.step-on, .form-problem), .cards-title, .card-tabs), .page[data-night='true'] .card-below { border: 1px solid var(--line); border-radius: var(--r-m); background: color-mix(in srgb, var(--surface) 97%, transparent); }
+.page[data-night='true'] .cards > :is(h2, p:not(.step-on, .form-problem)) { width: fit-content; padding: 12px 20px; }
+.page[data-night='true'] .cards-title { padding: 14px 20px; }
+.page[data-night='true'] .card-tabs { width: fit-content; max-width: 100%; padding: 8px; }
+.page[data-night='true'] .card-below { width: fit-content; max-width: 100%; margin-inline: auto; padding: 10px 20px; }
+.page[data-night='true'] .words { padding: 6px 20px; border: 1px solid var(--line); border-radius: var(--r-m); background: var(--surface); }
+.page[data-night='true'] .words:not([open]) { width: fit-content; }
+.page[data-night='true'] .sb-all button > span:last-child { padding: 2px 10px; border-radius: var(--r-pill); background: var(--surface); }
+.page[data-night='true'] :is(.cards > .btn, .steps .btn, .page-action .btn) { background: var(--raise); }
+.page[data-night='true'] :is(.cards > .btn, .steps .btn, .page-action .btn):hover { background: var(--raise-2); }
