@@ -121,6 +121,9 @@ The full spec is `docs/spec.pdf`.
 - The recording screen of every room is `web/src/story/`: a sheet of paper on a quiet blue table (`.sheet` in `tokens.css`). `PenWords.tsx` uncovers
   each word under a pen; `engine/pen.ts` decides how fast and which words are safe to write. A word is uncovered whole, never letter by letter,
   because Indian scripts would break. Saathi is `DotAgent.tsx`, code the user brought; it must stay interactive. `AIAvatar` and `LiveTranscription` now serve only the demo studio.
+- The view behind that sheet is `web/src/scene/`. `web/src/engine/mood.ts` picks place, weather and time from the title and then the words said, with
+  plain word lists (no AI). When unsure it stays the calm evening hills; work boards always do. Diwali has lanterns and no moon. The shared photos hang on the
+  rope, drawings where there are none. Snow and rain are one canvas (`Falling.tsx`): one page element per flake kept the browser too busy while recording.
 - Saathi's question is `engine/question.py`, `live.question`, `web/src/engine/saathi.ts` (when to ask) and `hooks/useSaathi.ts`. It is text only, for
   memory conversations only, and gets nothing but the speaker's own words. Code refuses a question about something they did not say or a
   painful story; a problem means no question. After changing its prompt run `engine/check_questions.py` (real Sarvam credits).

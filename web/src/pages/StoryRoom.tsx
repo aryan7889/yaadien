@@ -7,12 +7,14 @@ import { Modal } from '../components/Modal';
 import { isClear, NOBODY_YET, WhoCanHear } from '../components/WhoCanHear';
 import { STORY_LANGUAGES } from '../data/languages';
 import { drafts } from '../engine/drafts';
+import { CALM, moodOf } from '../engine/mood.ts';
 import { createStoryRecorder } from '../engine/storyRecorder';
 import { useConversation } from '../hooks/useConversation';
 import { useSaathi } from '../hooks/useSaathi';
 import { useRecordingClock } from '../hooks/useRecordingClock';
 import { Link, navigate, postcardsPath, setLeaveGuard } from '../router';
 import type { ConversationState } from '../state/types';
+import { Backdrop } from '../scene/Backdrop';
 import { StoryPage } from '../story/StoryPage';
 import { CardInbox } from './CardInbox';
 import { asParticipant, isBoard, NOTICE } from './people';
@@ -72,6 +74,11 @@ export function StoryRoom({ room, me, onChanged, children }: Props) {
   const { state, actions } = useConversation(recorder, initial);
   const saathi = useSaathi(room.id, state, recorder.getLevel, room.type === 'memory' && wordsWork);
   const getElapsed = useRecordingClock(state.status);
+  // Only words that no longer change, so the view does not jump back and forth. Work boards always keep the calm one.
+  const said = [...state.segments.map((s) => s.text), state.live?.stable ?? ''].join(' ');
+  const view = useMemo(() => (room.type === 'work' ? CALM : moodOf(`${room.title} ${room.question}`, said)), [room.type, room.title, room.question, said]);
+  const { place: where, weather, time, festive } = view;
+  const scene = useMemo(() => ({ place: where, weather, time, festive }), [where, weather, time, festive]);
 
   const unsaved = state.status !== 'ready' || draft !== null;
   useEffect(() => {
@@ -194,6 +201,7 @@ export function StoryRoom({ room, me, onChanged, children }: Props) {
 
   return (
     <>
+      <Backdrop mood={scene} getLevel={recorder.getLevel} photos={day || room.type === 'work' ? null : room.photos} />
       <StoryPage state={state} mood={saathi.mood} getLevel={recorder.getLevel} topic={room.question || room.title} wordsWork={wordsWork}
         problem={problem || (live && !wordsWork ? NO_WORDS : null)} question={saathi.question} welcome={welcome} review={review} />
       <div className="deck" data-solo={!room.is_host}>
