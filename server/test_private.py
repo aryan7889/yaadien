@@ -3,7 +3,7 @@ import json
 import unittest
 from unittest.mock import patch
 
-from server.test_app import host_with, join, phone  # first: it points the app at an empty folder
+from server.test_app import enter, host_with, join, password_of, phone  # first: it points the app at an empty folder
 from server import test_photos, test_sorting
 from server.test_sorting import spoken
 
@@ -234,9 +234,9 @@ class Private(unittest.TestCase):
     def test_a_shared_phone_shows_only_the_person_it_was_last_opened_as(self):
         self.record()
         card = self.inbox(self.priya)[0]["id"]
-        self.papa.post(f"/api/join/{self.links['Priya']['url'].rsplit('/', 1)[1]}").raise_for_status()
+        enter(self.links["Priya"], password_of("Priya"), self.papa).raise_for_status()
         self.assertEqual(self.papa.get(f"/api/cards/{card}").status_code, 200)
-        self.papa.post(f"/api/join/{self.links['Papa']['url'].rsplit('/', 1)[1]}").raise_for_status()
+        enter(self.links["Papa"], password_of("Papa"), self.papa).raise_for_status()
         self.refused(self.papa, "GET", f"/api/cards/{card}")
 
     def test_notes_from_before_there_were_cards_wait_for_their_speaker(self):

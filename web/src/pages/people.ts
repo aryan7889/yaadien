@@ -9,7 +9,7 @@ export const TYPES: { id: ConversationType; label: string; about: string }[] = [
   { id: 'day', label: 'Our Day', about: 'Everyone tells their day, each alone. For every story they choose who can hear it.' },
   { id: 'family', label: 'Family board', about: 'One person speaks about many. Each person privately gets only their own part.' },
   { id: 'friends', label: 'Friends board', about: 'Like a family board, for friends.' },
-  { id: 'work', label: 'Work board', about: 'You record one feedback note. After your check, each person gets only their own part. Everyone needs a login.' },
+  { id: 'work', label: 'Work board', about: 'You record one feedback note. After your check, each person gets only their own part.' },
 ];
 /** On a board one person speaks about many. */
 export const isBoard = (type: ConversationType) => type === 'family' || type === 'friends' || type === 'work';

@@ -310,6 +310,9 @@ fieldset + .form-fields { margin-top: 36px; }
 /* ---------- work boards ---------- */
 .field .form-hint { display: block; font-weight: 400; }
 .form-narrow .form-hint { margin-top: 14px; }
+.form-page .who-logs-in { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+.who-logs-in .btn[aria-pressed='true'] { background: var(--ink); color: var(--on-light); }
+.who-logs-in + p { margin-top: 20px; }
 .send-all { margin-top: 26px; padding-top: 22px; border-top: 1px solid var(--line); }
 .send-all h3 { font: var(--w-title) var(--title-3)/1.25 var(--display); }
 .send-all > p { margin-top: 8px; color: var(--ink-2); }

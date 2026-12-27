@@ -87,11 +87,11 @@ def own_person(device):
 
 
 def opened_as(con, device, conversation_id):
-    """The conversation and the member this device last opened it as. It does not check the login of a work board."""
+    """The conversation and who this device is there: the person who is logged in, or else the last one. It does not check the login."""
     row = device and con.execute(
-        """SELECT c.*, m.id AS me, m.person_id AS my_person FROM device_members d JOIN members m ON m.id = d.member_id
+        f"""SELECT c.*, m.id AS me, m.person_id AS my_person FROM device_members d JOIN members m ON m.id = d.member_id
            JOIN conversations c ON c.id = m.conversation_id
-           WHERE d.device_id = ? AND c.id = ? ORDER BY d.opened_at DESC LIMIT 1""",
+           WHERE d.device_id = ? AND c.id = ? ORDER BY {login.OPEN} DESC, d.opened_at DESC LIMIT 1""",
         (device["id"], conversation_id)).fetchone()
     if not row:
         raise not_found()
@@ -99,27 +99,22 @@ def opened_as(con, device, conversation_id):
 
 
 def as_member(con, device, conversation_id):
-    """Like opened_as, and on a work board that person must be logged in here. Only a device that joined before is told so."""
+    """Like opened_as, and that person must be logged in here. Only a device that joined before is told so."""
     row = opened_as(con, device, conversation_id)
-    if row["type"] == "work":
-        if not login.is_open(con, device, row["my_person"]):
-            raise HTTPException(401, "Log in to open this board.")
-        login.stay(con, device, row["my_person"])
+    if not login.is_open(con, device, row["my_person"], row["type"]):
+        raise HTTPException(401, "Log in to open this.")
+    login.stay(con, device, row["my_person"], row["type"])
     return row
 
 
-def is_host(con, device, conversation):
-    if conversation["type"] == "work":  # never through another person who used this device
-        return conversation["my_person"] == conversation["host_id"]
-    return con.execute(
-        """SELECT 1 FROM device_members d JOIN members m ON m.id = d.member_id
-           WHERE d.device_id = ? AND m.conversation_id = ? AND m.person_id = ?""",
-        (device["id"], conversation["id"], conversation["host_id"])).fetchone() is not None
+def is_host(conversation):
+    """Never through another person who used this device."""
+    return conversation["my_person"] == conversation["host_id"]
 
 
 def as_host(con, device, conversation_id):
     conversation = as_member(con, device, conversation_id)
-    if not is_host(con, device, conversation):
+    if not is_host(conversation):
         raise not_found()
     return conversation
 
@@ -146,17 +141,15 @@ def save_photo(photo):
 @app.get("/api/me")
 def get_me(device: Device):
     if not device:
-        return {"person": None, "suggested_name": "", "work": "new"}
+        return {"person": None, "suggested_name": "", "work": "new", "login": "new"}
     with db.connect() as con:
         person = con.execute("SELECT * FROM people WHERE id = ?", (device["person_id"],)).fetchone()
         joined_as = con.execute(
             """SELECT p.name FROM device_members d JOIN members m ON m.id = d.member_id
                JOIN people p ON p.id = m.person_id WHERE d.device_id = ? ORDER BY d.opened_at DESC LIMIT 1""",
             (device["id"],)).fetchone()
-        # What a new work board needs from me: a new password, my password, or nothing because I am logged in.
-        work = "new" if not person or not login.has_password(con, person["id"]) else \
-            "open" if login.is_open(con, device, person["id"]) else "password"
-    return {"person": person_json(person) if person else None, "suggested_name": joined_as["name"] if joined_as else "", "work": work}
+        work, other = (login.needs(con, device, person["id"], kind) if person else "new" for kind in ("work", "memory"))
+    return {"person": person_json(person) if person else None, "suggested_name": joined_as["name"] if joined_as else "", "work": work, "login": other}
 
 
 @app.post("/api/me")
@@ -229,7 +222,7 @@ class NewConversation(BaseModel):
     title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
     question: Annotated[str, StringConstraints(strip_whitespace=True, max_length=160)] = ""
     people: list[PersonChoice]
-    password: Password | None = None  # for a work board, unless I am logged in
+    password: Password | None = None  # mine, unless I am logged in
 
 
 def link_base(request):
@@ -277,7 +270,7 @@ def add_member(con, conversation, choice):
     return member_id
 
 
-def conversation_json(con, device, c):
+def conversation_json(con, c):
     members = con.execute(
         """SELECT p.*, m.id AS member_id, m.joined_at, r.id AS recording_id, r.status AS recording_status,
              r.duration_sec, r.error, r.playback_path, r.edited FROM members m JOIN people p ON p.id = m.person_id
@@ -290,7 +283,7 @@ def conversation_json(con, device, c):
     return {
         "id": c["id"], "type": c["type"], "title": c["title"], "question": c["question"],
         "status": {"comparing": "processing", "ready": "ready"}.get(compared, c["status"]), "comparison": compared,
-        "created_at": c["created_at"], "me": c["me"], "is_host": is_host(con, device, c),
+        "created_at": c["created_at"], "me": c["me"], "is_host": is_host(c),
         "locked": False,
         "members": [{"id": m["member_id"], "person": person_json(m), "joined": m["joined_at"] is not None,
                      "status": "not_recorded" if not open_to_all
@@ -322,7 +315,7 @@ def list_conversations(device: Device):
                JOIN conversations c ON c.id = m.conversation_id WHERE d.device_id = ? ORDER BY c.created_at DESC""",
             (device["id"],)).fetchall()
         found = [opened_as(con, device, row["id"]) for row in ids]
-        return [conversation_json(con, device, c) if c["type"] != "work" or login.is_open(con, device, c["my_person"])
+        return [conversation_json(con, c) if login.is_open(con, device, c["my_person"], c["type"])
                 else locked_json(con, c) for c in found]
 
 
@@ -332,12 +325,11 @@ def create_conversation(body: NewConversation, request: Request, device: Device)
     if len({p.id for p in body.people}) != len(body.people) or not body.people:
         raise HTTPException(422, "Choose at least one other person.")
     now, conversation = time.time(), {"id": new_id(), "host_id": me}
-    if body.type == "work":
-        with db.connect() as con:
-            problem = "" if login.is_open(con, device, me) else \
-                login.enter(con, device["id"], me, body.password) if body.password else "A work board needs your password."
-        if problem:  # raised here, so that a wrong try is counted
-            raise HTTPException(422, problem)
+    with db.connect() as con:
+        problem = "" if login.is_open(con, device, me, body.type) else \
+            login.enter(con, device["id"], me, body.password) if body.password else "This needs your password."
+    if problem:  # raised here, so that a wrong try is counted
+        raise HTTPException(422, problem)
     with db.connect() as con:
         con.execute("INSERT INTO conversations (id, host_id, type, title, question, created_at) VALUES (?,?,?,?,?,?)",
                     (conversation["id"], me, body.type, body.title, body.question, now))
@@ -352,7 +344,7 @@ def create_conversation(body: NewConversation, request: Request, device: Device)
 @app.get("/api/conversations/{conversation_id}")
 def get_conversation(conversation_id: str, device: Device):
     with db.connect() as con:
-        return conversation_json(con, device, as_member(con, device, conversation_id))
+        return conversation_json(con, as_member(con, device, conversation_id))
 
 
 @app.post("/api/conversations/{conversation_id}/members")
@@ -367,14 +359,14 @@ def add_to_conversation(conversation_id: str, body: PersonChoice, request: Reque
 
 @app.post("/api/members/{member_id}/link")
 def renew_link(member_id: str, request: Request, device: Device, forget: bool = False):
-    """A new private link for one person. The old one stops working. forget: on a work board they also choose a new password."""
+    """A new private link for one person. The old one stops working. forget: they also choose a new password."""
     with db.connect() as con:
         member = con.execute("SELECT conversation_id, person_id FROM members WHERE id = ?", (member_id,)).fetchone()
         if not member:
             raise not_found()
         conversation = as_host(con, device, member["conversation_id"])
         if forget:
-            if conversation["type"] != "work" or member["person_id"] == conversation["host_id"]:
+            if member["person_id"] == conversation["host_id"]:
                 raise not_found()
             login.forget(con, member["person_id"])
         return give_link(con, request, member_id)
@@ -382,6 +374,10 @@ def renew_link(member_id: str, request: Request, device: Device, forget: bool = 
 
 class Login(BaseModel):
     password: Password
+
+
+class LoginAgain(Login):
+    member_id: str | None = None  # who, on a device that several people use
 
 
 def member_of(con, token):
@@ -396,11 +392,9 @@ def member_of(con, token):
 
 @app.post("/api/join/{token}/login")
 def join_with_password(token: str, body: Login, request: Request, response: Response, device: Device):
-    """Opens a work board. The first password someone gives becomes theirs."""
+    """The first password someone gives becomes theirs."""
     with db.connect() as con:
         member = member_of(con, token)
-        if member["type"] != "work":
-            raise not_found()
         device_id = ensure_device(con, device, request, response)
         problem = login.enter(con, device_id, member["person_id"], body.password)
         device = con.execute("SELECT * FROM devices WHERE id = ?", (device_id,)).fetchone()
@@ -410,15 +404,33 @@ def join_with_password(token: str, body: Login, request: Request, response: Resp
     return let_in(member, request, response, device)
 
 
-@app.post("/api/conversations/{conversation_id}/login")
-def login_again(conversation_id: str, body: Login, device: Device):
-    """For a device that opened this work board before."""
+def people_here(con, device, conversation_id):
+    """Everyone who opened this conversation on this device, the last one first."""
+    return con.execute("""SELECT m.id AS member_id, m.person_id, p.name FROM device_members d JOIN members m ON m.id = d.member_id
+                          JOIN people p ON p.id = m.person_id WHERE d.device_id = ? AND m.conversation_id = ?
+                          ORDER BY d.opened_at DESC, d.rowid DESC""", (device["id"], conversation_id)).fetchall()
+
+
+@app.get("/api/conversations/{conversation_id}/login")
+def who_logs_in(conversation_id: str, device: Device):
+    """For the login page of a device that opened this conversation before."""
     with db.connect() as con:
-        board_ = opened_as(con, device, conversation_id)
-        # Only with a password that exists: after a reset the new link is needed, or anyone at this device could choose one.
-        if board_["type"] != "work" or not login.has_password(con, board_["my_person"]):
+        c = opened_as(con, device, conversation_id)
+        return {"title": c["title"], "type": c["type"], "people": [
+            {"member_id": p["member_id"], "name": p["name"], "state": login.state(con, p["person_id"])} for p in people_here(con, device, conversation_id)]}
+
+
+@app.post("/api/conversations/{conversation_id}/login")
+def login_again(conversation_id: str, body: LoginAgain, device: Device):
+    """For a device that opened this conversation before."""
+    with db.connect() as con:
+        opened_as(con, device, conversation_id)
+        who = next((p for p in people_here(con, device, conversation_id) if body.member_id in (None, p["member_id"])), None)
+        if not who or login.state(con, who["person_id"]) == "link":
             raise not_found()
-        problem = login.enter(con, device["id"], board_["my_person"], body.password)
+        problem = login.enter(con, device["id"], who["person_id"], body.password)
+        if not problem:
+            con.execute("UPDATE device_members SET opened_at = ? WHERE device_id = ? AND member_id = ?", (time.time(), device["id"], who["member_id"]))
     if problem:
         raise HTTPException(422, problem)
     return {"conversation_id": conversation_id}
@@ -436,9 +448,10 @@ def logout(device: Device):
 def join(token: str, request: Request, response: Response, device: Device):
     with db.connect() as con:
         member = member_of(con, token)
-        if member["type"] == "work" and not login.is_open(con, device, member["person_id"]):
+        if not login.is_open(con, device, member["person_id"], member["type"]):
             name = con.execute("SELECT name FROM people WHERE id = ?", (member["person_id"],)).fetchone()["name"]
-            return {"conversation_id": None, "login": {"name": name, "title": member["title"], "new": not login.has_password(con, member["person_id"])}}
+            return {"conversation_id": None, "login": {"name": name, "title": member["title"], "type": member["type"],
+                                                        "new": not login.has_password(con, member["person_id"])}}
     return let_in(member, request, response, device)
 
 
@@ -610,7 +623,7 @@ def play_point(point_id: str, device: Device):
 def as_speaker(con, device, conversation_id):
     """Like as_member, but only for boards. On a work board only the manager records and sees notes."""
     conversation = as_member(con, device, conversation_id)
-    if conversation["type"] not in ("family", "friends", "work") or conversation["type"] == "work" and not is_host(con, device, conversation):
+    if conversation["type"] not in ("family", "friends", "work") or conversation["type"] == "work" and not is_host(conversation):
         raise not_found()
     return conversation
 

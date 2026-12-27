@@ -1,6 +1,7 @@
 import { Check, Copy, Link2, MessageCircle } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { api, messageOf, type Conversation, type Member } from '../api';
+import { Modal } from '../components/Modal';
 import { Portrait } from '../components/Portrait';
 import { face, linkFor, rememberLink } from './people';
 
@@ -9,14 +10,15 @@ export function Invites({ conversation }: { conversation: Conversation }) {
   return (
     <section className="invites" aria-labelledby="invites-title">
       <div className="deck-head"><h2 id="invites-title">Private links</h2></div>
-      <p className="hint">Send each person their own link. {conversation.type === 'work' ? 'They choose their own password when they first open it. After that the link alone opens nothing.' : 'Whoever opens it joins as that person.'}</p>
-      <ul>{conversation.members.map((m) => <Invite key={m.id} member={m} mine={m.id === conversation.me} work={conversation.type === 'work'} title={conversation.title} />)}</ul>
+      <p className="hint">Send each person their own link. They choose their own password when they first open it. After that the link alone opens nothing.</p>
+      <ul>{conversation.members.map((m) => <Invite key={m.id} member={m} mine={m.id === conversation.me} title={conversation.title} />)}</ul>
     </section>
   );
 }
 
-function Invite({ member, mine, work, title }: { member: Member; mine: boolean; work: boolean; title: string }) {
+function Invite({ member, mine, title }: { member: Member; mine: boolean; title: string }) {
   const [link, setLink] = useState(() => linkFor(member.id));
+  const [asking, setAsking] = useState(false);
   const [copied, setCopied] = useState(false);
   const [problem, setProblem] = useState('');
   const box = useRef<HTMLInputElement>(null);
@@ -59,9 +61,19 @@ function Invite({ member, mine, work, title }: { member: Member; mine: boolean; 
         </div>
       ) : (
         <div className="invite-actions">
-          {work && !mine && member.joined && <button type="button" className="btn small" aria-label={`Reset the password of ${name}`} title="They are logged out and choose a new password with a new link" onClick={() => void make(true)}>Reset password</button>}
+          {!mine && member.joined && <button type="button" className="btn small" aria-label={`Reset the password of ${name}`} onClick={() => setAsking(true)}>Reset password</button>}
           <button type="button" className="btn small" aria-label={`New link for ${name}`} onClick={() => void make()}><Link2 size={16} aria-hidden="true" /> New link</button>
         </div>
+      )}
+      {asking && (
+        <Modal label={`Reset the password of ${name}?`} className="narrow" onClose={() => setAsking(false)}>
+          <h2>Reset the password of {name}?</h2>
+          <p>{name} is logged out everywhere, and their older links stop working, also for your other conversations and boards. You get a new link to send, and {name} chooses a new password with it.</p>
+          <div className="modal-actions">
+            <button type="button" className="btn" onClick={() => setAsking(false)}>Keep it</button>
+            <button type="button" className="btn primary" onClick={() => { setAsking(false); void make(true); }}>Reset and make a link</button>
+          </div>
+        </Modal>
       )}
     </li>
   );

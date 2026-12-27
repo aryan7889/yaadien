@@ -11,9 +11,10 @@ Screens are listed in `src/main.tsx`:
 - `/`: the landing page, always. `/conversations` lists your conversations.
 - `/boards`: the same screen with boards.
 - `/new` and `/new/board`: type, title and people.
-- `/join/<token>`: a private link. It goes straight to the room.
+- `/join/<token>`: a private link. It asks for the password (`LoginForm.tsx`), or for a new one the first time, and goes to the room. A device that is
+  logged out sees the same form at the room's own address, with a choice of who is there when people share the device.
 - `/card/<id>`: one private card (`CardPage.tsx`), drawn by `scrapbook/Private.tsx`. `CardInbox.tsx` lists the cards on the board and the list screen.
-  On a work board it is the same book without a picture. `LoginForm.tsx` is the login, `WorkRoom.tsx` what everyone but the manager sees, and `components/SendAll.tsx` the manager's check.
+  On a work board it is the same book without a picture. `WorkRoom.tsx` what everyone but the manager sees, and `components/SendAll.tsx` the manager's check.
 - `/c/<id>`: the conversation room. `src/pages/StoryRoom.tsx` is the screen, `src/story/` draws its sheet of paper with the pen, `src/scene/` the view behind it, `src/engine/drafts.ts` keeps what is not saved yet, `src/engine/saathi.ts` decides when Saathi asks, `src/engine/storyRecorder.ts` records,
   and `src/engine/liveWords.ts` shows the words while you speak. `src/components/MemoryWall.tsx` shows everyone's photos on a
   turning block on phones and a wide stage on laptops (`PhotoRing.tsx`).

@@ -1,19 +1,18 @@
-import { api, type Conversation } from '../api';
+import type { Conversation } from '../api';
+import { LogOut } from '../components/LogOut';
 import { ParticipantCard } from '../components/ParticipantCard';
-import { BOARDS, navigate } from '../router';
+import { BOARDS } from '../router';
 import { CardInbox } from './CardInbox';
 import { ListLink, Page } from './Page';
 import { asParticipant, memberStatus } from './people';
 
 const silent = () => 0;
 
-export const LogOut = () => <button type="button" className="btn small" onClick={() => void api.logout().then(() => navigate(BOARDS))}>Log out</button>;
-
 /** A work board for everyone except its manager: only the manager records here. */
 export function WorkRoom({ room }: { room: Conversation }) {
   const me = room.members.find((m) => m.id === room.me)!;
   return (
-    <Page title={room.title} action={<><LogOut /><ListLink /></>}>
+    <Page title={room.title} action={<><LogOut to={BOARDS} /><ListLink /></>}>
       <main className="work-room">
         <h2>Your feedback</h2>
         <p>You are here as {me.person.name}. Only you can open the cards that are for you.</p>

@@ -211,6 +211,7 @@ class Notes(unittest.TestCase):
         note = self.record()
         with db.connect() as con:
             con.execute("UPDATE conversations SET type = 'work' WHERE id = ?", (self.cid,))
+        self.dadi.post("/api/logout").raise_for_status()
         for path in (f"/api/boards/{self.cid}/notes", f"/api/notes/{note}/lines", f"/api/notes/{note}/audio"):
             self.assertEqual(self.dadi.get(path).status_code, 401)
 

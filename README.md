@@ -18,8 +18,8 @@ the three stories side by side, and every line plays the voice of the person who
 
 ## What it does
 
-1. **Start a conversation.** Give the memory a title, add the people and send each one their private link. There are no
-   passwords.
+1. **Start a conversation.** Give the memory a title, add the people and send each one their private link. They
+   choose their own password when they open it, and stay logged in on that device.
 2. **Record.** Everyone records alone, whenever it suits them. Words appear on the screen while they speak. They can pause,
    mute, listen before saving, or upload an audio file.
 3. **Add photos.** Everyone's photos come together on a shared memory wall.
@@ -233,19 +233,22 @@ an illness or an accident.
 - Everyone in a memory conversation can see and hear everything in it. The recording screen says so before anyone speaks.
 - A whole note on a board and its recording can be opened only by the person who recorded it. Other members are not told that
   it exists.
-- A join link opens the conversation without a password, so share it only with that person. The app stores only a hash of it.
+- A join link opens nothing without that person's password. Whoever opens a new link first chooses the password, so send each link to
+  the right person. The app stores only a hash of the link, and a salted hash of the password. A password counts for everything
+  of the same host. A login lasts 90 days after its last use, and 12 hours on work boards. Two people of the same host take turns on a
+  shared device; "Log out" on the list of conversations logs everyone out there.
+- The host can reset someone's password and gets a new link for them. With it, a host could open the app as that person, but the
+  person would notice: they are logged out everywhere and their password no longer works.
+- A host who forgot their own password can choose a new one after `engine/.venv/Scripts/python -m server --new-password "Name"`, which
+  works only on the computer that runs the app.
 - Hidden details inside a photo, such as the place where it was taken, are removed before it is saved.
 - A private card and its clips open only for the person they are for. If they share it, the people on that board can open that
   card and its clips, and nothing else. Taking a line back removes it from the card, but the person may already have heard it.
-- A join link opens the app as that person, and the host of a conversation can make a new link for anyone in it. So the host could
-  open someone's private cards on a family or friends board that way. Work boards close this gap with a login.
 - The question under a story of Our Day is seen only by people who may hear that story. The AI decides what is painful, and it can be
   wrong. The page never says why a story has no question.
-- In Our Day a story and its clips open only for its speaker and the people they chose. Others are not told that it exists. The host
-  could open one with a new link for someone it was meant for, as on a family board.
-- On a work board everyone has their own password, and only the manager records. A person chooses the password when they first open
-  their link, so send each link to the right person. The app stores only a salted hash. A login ends 12 hours after its last use.
-  The manager can reset someone's password, but nobody can reset the manager's own.
+- In Our Day a story and its clips open only for its speaker and the people they chose. Others are not told that it exists. A new
+  link does not let the host hear one either, because it still asks for that person's password.
+- On a work board only the manager records.
 
 ## What is ready
 
@@ -262,7 +265,8 @@ an illness or an accident.
 | The shared postcard, with every moment and every voice once | Ready |
 | Family and friends boards: record a note, and the app sorts each line to the person it is for | Ready |
 | Private cards: each person gets only their own lines, the speaker can take a line back, the receiver can share the card | Ready |
-| Work boards: a login for everyone, and nothing leaves before the manager checks every card and taps Send all | Ready |
+| A login for everyone, in every conversation and on every board | Ready |
+| Work boards: nothing leaves before the manager checks every card and taps Send all | Ready |
 | Our Day: choose who can hear each story, one card for each day with Play all, and a question to ask | Ready |
 | Saathi's questions: one short question in text when someone goes quiet while telling a memory | Ready |
 | A recording that was not saved is kept on the device and offered again | Ready |

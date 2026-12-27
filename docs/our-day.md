@@ -45,9 +45,9 @@ All three steps are ready.
 
 ## Known limit
 
-Whoever sets up Our Day makes the private links, so they could open someone else's link and listen as that person. The app cannot
-prevent this without a login. Recordings are also files on the computer that runs the app. Before a family uses this every day it
-needs a permanent web address, and a login for each person, like work boards have.
+Everyone has their own password, so a new link does not let whoever set up Our Day listen as someone else. They can still reset a
+password and choose the next one, but that person would notice. Recordings are also files on the computer that runs the app. Before a
+family uses this every day it needs a permanent web address.
 
 ## Later, not now
 

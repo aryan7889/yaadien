@@ -3,6 +3,8 @@ import type { Moment } from './scrapbook/moments.ts';
 import type { Sorted } from './scrapbook/pages.ts';
 
 export type ConversationType = 'memory' | 'day' | 'family' | 'friends' | 'work';
+/** What a new conversation needs from me: a first password, my password, or nothing. Work boards ask more often. */
+export type LoginState = 'new' | 'password' | 'open';
 export interface Person { id: string; name: string; relation: string; portrait: number; photo_url: string | null }
 export interface SavedPerson extends Person { other_names: string[] }
 /** 'saved' is a story kept before the app could find points. */
@@ -32,7 +34,7 @@ export interface Conversation {
   comparison: 'none' | 'comparing' | 'ready' | 'failed';
   /** The member this phone or browser is. */
   me: string; is_host: boolean;
-  /** A work board where this person is not logged in. Only the title and their own name are known. */
+  /** This person is not logged in. Only the title and their own name are known. */
   locked: boolean; members: Member[]; photos: Photo[];
 }
 /** Every moment once, in the order it was told. stories: the members whose story is in it. not_told: whose story does not have this
@@ -169,7 +171,7 @@ async function personForm(p: PersonDraft) {
 }
 
 export const api = {
-  me: () => call<{ person: Person | null; suggested_name: string; work: 'new' | 'password' | 'open' }>('/me'),
+  me: () => call<{ person: Person | null; suggested_name: string; work: LoginState; login: LoginState }>('/me'),
   saveMe: async (p: PersonDraft) => call<Person>('/me', await personForm(p)),
   people: () => call<SavedPerson[]>('/people'),
   addPerson: async (p: PersonDraft) => call<SavedPerson>('/people', await personForm(p)),
@@ -178,7 +180,7 @@ export const api = {
   create: (body: { type: ConversationType; title: string; question: string; people: { id: string; other_names?: string[] }[]; password?: string }) =>
     post<{ id: string; links: JoinLink[] }>('/conversations', body),
   addMember: (conversationId: string, personId: string) => post<JoinLink>(`/conversations/${conversationId}/members`, { id: personId }),
-  /** forget: this person chooses a new password on a work board. */
+  /** forget: this person chooses a new password. */
   newLink: (memberId: string, forget = false) => post<JoinLink>(`/members/${memberId}/link${forget ? '?forget=true' : ''}`),
   live: (id: string, place: Place, language: string, state: string, sound: Uint8Array<ArrayBuffer>) =>
     call<{ events: { id: string; text: string; final: boolean }[]; available: boolean }>(
@@ -229,11 +231,13 @@ export const api = {
     call<{ id: string }>(`/photos/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ caption }) }),
   removePhoto: (id: string) => call<{ id: string }>(`/photos/${id}`, { method: 'DELETE' }),
   restorePhoto: (id: string) => post<{ id: string }>(`/photos/${id}/restore`),
-  join: (token: string) => post<{ conversation_id: string; login: null } | { conversation_id: null; login: { name: string; title: string; new: boolean } }>(`/join/${encodeURIComponent(token)}`),
+  join: (token: string) => post<{ conversation_id: string; login: null } | { conversation_id: null; login: { name: string; title: string; type: ConversationType; new: boolean } }>(`/join/${encodeURIComponent(token)}`),
   joinWithPassword: (token: string, password: string) => post<{ conversation_id: string }>(`/join/${encodeURIComponent(token)}/login`, { password }),
   /** Saathi's question about the speaker's own words, or null. */
   question: (id: string, said: string, asked: string[]) => post<{ question: string | null }>(`/conversations/${id}/question`, { said, asked }),
-  login: (boardId: string, password: string) => post<{ conversation_id: string }>(`/conversations/${encodeURIComponent(boardId)}/login`, { password }),
+  /** Who can log in on this device, the last person first. */
+  whoLogsIn: (id: string) => call<{ title: string; type: ConversationType; people: { member_id: string; name: string; state: 'new' | 'password' | 'link' }[] }>(`/conversations/${encodeURIComponent(id)}/login`),
+  login: (id: string, password: string, memberId: string) => post<{ conversation_id: string }>(`/conversations/${encodeURIComponent(id)}/login`, { password, member_id: memberId }),
   logout: () => post<{ done: boolean }>('/logout'),
 };
 export const messageOf = (error: unknown) => (error instanceof ApiError ? error.message : 'Something went wrong. Try again.');

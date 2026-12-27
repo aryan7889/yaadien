@@ -1,5 +1,4 @@
 """python -m unittest server.test_work   (Sarvam is replaced by a stand-in; FFmpeg and Node must be installed)"""
-import json
 import unittest
 from unittest.mock import patch
 
@@ -161,7 +160,7 @@ class Work(unittest.TestCase):
         self.send(self.record()).raise_for_status()
         thief = phone()
         opened = thief.post(f"/api/join/{token(self.links['Priya'])}").json()
-        self.assertEqual(opened, {"conversation_id": None, "login": {"name": "Priya", "title": "June feedback", "new": False}})
+        self.assertEqual(opened, {"conversation_id": None, "login": {"name": "Priya", "title": "June feedback", "type": "work", "new": False}})
         _, answer = enter(self.links["Priya"], "a wrong guess", thief)
         self.assertEqual(answer.status_code, 422)
         self.assertEqual((thief.get(f"/api/conversations/{self.cid}").status_code, thief.get("/api/me/cards").json(), thief.get("/api/conversations").json()),
@@ -247,13 +246,6 @@ class Work(unittest.TestCase):
         for extra in ({}, {"password": "not the one"}):
             self.assertEqual(self.meera.post("/api/conversations", json=body | extra).status_code, 422)
         self.create(SECRET)
-
-    def test_memory_conversations_and_family_boards_have_no_login(self):
-        made = self.meera.post("/api/conversations", json={"type": "family", "title": "T", "people": [{"id": self.ids["Priya"]}]}).json()
-        link = made["links"][0]
-        self.assertEqual(enter(link, "password of Priya")[1].status_code, 404)
-        self.assertEqual(phone().post(f"/api/join/{token(link)}").json(), {"conversation_id": made["id"], "login": None})
-        self.assertNotIn("password", json.dumps(self.meera.get(f"/api/conversations/{made['id']}").json()))
 
 
 if __name__ == "__main__":

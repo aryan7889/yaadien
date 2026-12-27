@@ -127,8 +127,8 @@ def _cards(con, mine, where="1", values=()):
 
 
 def memberships(con, device):
-    """Who this device is in each conversation: as in as_member, the person it was last opened as. Without the
-    login of a work board this device is nobody there."""
+    """Who this device is in each conversation: as in as_member, the person who is logged in. Without a
+    login this device is nobody there."""
     rows = con.execute(f"""SELECT m.id, m.conversation_id FROM device_members d JOIN members m ON m.id = d.member_id
                           JOIN conversations c ON c.id = m.conversation_id WHERE d.device_id = ? AND {login.OPEN} ORDER BY d.opened_at""", (device["id"],)) if device else []
     return {r["conversation_id"]: r["id"] for r in rows}

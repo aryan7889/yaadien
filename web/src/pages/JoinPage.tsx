@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, ApiError, messageOf } from '../api';
+import { api, ApiError, messageOf, type ConversationType } from '../api';
 import { LoginForm } from '../components/LoginForm';
 import { navigate, roomPath } from '../router';
 import { Message, Page } from './Page';
@@ -7,7 +7,7 @@ import { Message, Page } from './Page';
 /** Opens a private link and goes straight in. The link does not stay in the history. */
 export function JoinPage({ token }: { token: string }) {
   const [problem, setProblem] = useState<unknown>(null);
-  const [login, setLogin] = useState<{ name: string; title: string; new: boolean }>();
+  const [login, setLogin] = useState<{ name: string; title: string; type: ConversationType; new: boolean }>();
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
     let left = false;
@@ -24,7 +24,7 @@ export function JoinPage({ token }: { token: string }) {
   if (login) {
     return (
       <Page>
-        <LoginForm title={login.title} name={login.name} fresh={login.new}
+        <LoginForm title={login.title} type={login.type} people={[{ id: '', name: login.name, state: login.new ? 'new' : 'password' }]}
           onLogin={(password) => api.joinWithPassword(token, password).then(({ conversation_id }) => navigate(roomPath(conversation_id), true))} />
       </Page>
     );

@@ -41,7 +41,7 @@ The full spec is `docs/spec.pdf`.
 - Use Sarvam from the start. Do not build the free local models (faster-whisper, Ollama). Test with short recordings
   to save credits.
 - Data stays on this computer for now: SQLite and photos in `data/`, not Supabase.
-- The login of work boards is a password that each person chooses at their first visit, not a code by SMS or email, which would need a paid service.
+- The login is a password that each person chooses at their first visit, for every conversation and board, not a code by SMS or email, which would need a paid service.
 
 ## Code
 
@@ -90,7 +90,10 @@ The full spec is `docs/spec.pdf`.
   boards are sent at once, held ones when the speaker chooses. A receiver is never told that a line was taken back, who else got one, or that
   someone else has a card. Sharing covers only the lines the receiver had at that moment. The designer reads only that person's lines, and a
   picture is thrown away when one of its lines is taken back. Notes sorted before step 9 wait until their speaker taps "Send now".
-- Work boards add `server/login.py`, `SendAll.tsx`, `LoginForm.tsx` and `WorkRoom.tsx`. Only the manager (the host) records. A choice only
+- The login is `server/login.py`, `LoginForm.tsx` and `LogOut.tsx`, and `server/test_login.py` must always pass. It lasts 90 days, on work boards 12 hours, and using
+  a family board must never bring a work login back (`ends_at` and `stays_until`). People of one host take turns on a shared device. Someone who joined
+  before there were logins chooses a password on that device; after a reset only the new link lets them. A host's own: `-m server --new-password`.
+- Work boards add `SendAll.tsx` and `WorkRoom.tsx`. Only the manager (the host) records. A choice only
   plans a line (`private.plan`); Send all must name exactly the lines the manager was shown, or the server refuses. Taking back works at once.
   `as_member` answers 401 when a device that joined before is logged out; everyone else still gets "not found". Every new query over `device_members`
   must use `login.OPEN`. A new link keeps the password; only a reset clears it, and it ends that person's older links and logins. Work cards are
@@ -141,7 +144,7 @@ From the project folder, after `npm run build` in `web/`:
 - `engine/.venv/Scripts/python -m server` runs the app on port 8000, open to phones on the same Wi-Fi. Add `--local`
   for this computer only, or `--tunnel` for an https address through Cloudflare: phones need https to use the
   microphone. The tunnel's address changes each time, so join links must be made again. Set `PUBLIC_URL` when it runs behind another address.
-- `engine/.venv/Scripts/python -m unittest server.test_app server.test_recordings server.test_photos server.test_story server.test_cards server.test_comparison server.test_scrapbook server.test_translation server.test_board server.test_shared server.test_sorting server.test_private server.test_work server.test_day` tests the server.
+- `engine/.venv/Scripts/python -m unittest server.test_app server.test_recordings server.test_photos server.test_story server.test_cards server.test_comparison server.test_scrapbook server.test_translation server.test_board server.test_shared server.test_sorting server.test_private server.test_work server.test_day server.test_login` tests the server.
 - `npm test` and `npm run typecheck`, in `web/`, check the pages.
 
 To test without touching real data, set `YAADEIN_DATA` to an empty folder first.

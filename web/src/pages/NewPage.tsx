@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { api, messageOf, type ConversationType, type SavedPerson } from '../api';
+import { api, messageOf, type ConversationType, type LoginState, type SavedPerson } from '../api';
 import { FacePicker } from '../components/AddPersonDialog';
-import { PasswordField, SHORTEST_PASSWORD } from '../components/LoginForm';
+import { PasswordField, SHORTEST_PASSWORD, STAYS } from '../components/LoginForm';
 import { navigate, roomPath } from '../router';
 import { ListLink, Message, Page } from './Page';
 import { PeoplePicker } from './PeoplePicker';
@@ -14,7 +14,7 @@ export function NewPage({ board }: { board: boolean }) {
   const [myName, setMyName] = useState('');
   const [myPhoto, setMyPhoto] = useState<{ file: File; url: string }>();
   const [type, setType] = useState<ConversationType>(board ? 'family' : 'memory');
-  const [work, setWork] = useState<'new' | 'password' | 'open'>('new');
+  const [logins, setLogins] = useState<{ work: LoginState; login: LoginState }>({ work: 'new', login: 'new' });
   const [password, setPassword] = useState('');
   const [title, setTitle] = useState('');
   const [question, setQuestion] = useState('');
@@ -26,8 +26,8 @@ export function NewPage({ board }: { board: boolean }) {
 
   const load = () => {
     setProblem('');
-    api.me().then(async ({ person, suggested_name, work: login }) => {
-      setWork(login);
+    api.me().then(async ({ person, suggested_name, work, login }) => {
+      setLogins({ work, login });
       if (person) setPeople(await api.people());
       setKnown(!!person);
       setMyName(person?.name ?? suggested_name);
@@ -76,7 +76,7 @@ export function NewPage({ board }: { board: boolean }) {
 
   const boardType = isBoard(type), day = type === 'day';
   const namesOf = (p: SavedPerson) => otherNames[p.id] ?? p.other_names.join(', ');
-  const asksPassword = type === 'work' && work !== 'open';
+  const login = type === 'work' ? logins.work : logins.login, asksPassword = login !== 'open', fresh = login === 'new';
   const chosen = people.filter((p) => selected.includes(p.id));
   const create = async (e: FormEvent) => {
     e.preventDefault();
@@ -130,13 +130,13 @@ export function NewPage({ board }: { board: boolean }) {
           {asksPassword && (
             <fieldset>
               <legend>Your login</legend>
-              <p className="form-hint">A work board holds private feedback, so everyone on it logs in with their own password. {work === 'new' ? 'This one is yours.' : ''}</p>
-              <div className="form-fields"><PasswordField fresh={work === 'new'} value={password} onChange={setPassword} /></div>
+              <p className="form-hint">Everyone opens this with their own password, so that a forwarded link opens nothing. {fresh && 'This one is yours. '}{STAYS(type)}</p>
+              <div className="form-fields"><PasswordField fresh={fresh} value={password} onChange={setPassword} /></div>
             </fieldset>
           )}
           {trouble}
           <div className="form-end">
-            <button type="submit" className="btn primary" disabled={!title.trim() || !chosen.length || busy || (asksPassword && password.length < (work === 'new' ? SHORTEST_PASSWORD : 1))}>Create</button>
+            <button type="submit" className="btn primary" disabled={!title.trim() || !chosen.length || busy || (asksPassword && password.length < (fresh ? SHORTEST_PASSWORD : 1))}>Create</button>
             <p>{chosen.length ? 'Everyone gets their own private link to join.' : 'Choose at least one person.'}</p>
           </div>
         </form>

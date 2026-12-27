@@ -1,21 +1,22 @@
 import { ArrowRight, Headphones, ImagePlus, UserPlus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
-import { api, ApiError, messageOf, type Conversation, type SavedPerson } from '../api';
-import { LoginForm } from '../components/LoginForm';
+import { api, ApiError, messageOf, type Conversation, type ConversationType, type SavedPerson } from '../api';
+import { LoginForm, type Who } from '../components/LoginForm';
+import { LogOut } from '../components/LogOut';
 import { MemoryWall } from '../components/MemoryWall';
 import { Missed } from '../components/Missed';
 import { Modal } from '../components/Modal';
 import { ParticipantCard } from '../components/ParticipantCard';
 import { Portrait } from '../components/Portrait';
 import { Postcards } from '../components/Postcards';
-import { Link, postcardsPath } from '../router';
+import { BOARDS, Link, postcardsPath } from '../router';
 import { BoardNotes } from './BoardNotes';
 import { CardInbox } from './CardInbox';
 import { DayCard, Days } from './DayStories';
 import { Invites } from './Invites';
 import { ListLink, Message, Page } from './Page';
 import { PeoplePicker } from './PeoplePicker';
-import { LogOut, WorkRoom } from './WorkRoom';
+import { WorkRoom } from './WorkRoom';
 import { StoryRoom } from './StoryRoom';
 import { asParticipant, isBoard, memberStatus, rememberLink, typeLabel } from './people';
 
@@ -46,7 +47,7 @@ export function RoomPage({ id, view, which }: Props) {
     return <Message title="This conversation can’t be opened here"><p>Open the private link you were sent. If it does not work, ask for a new one.</p></Message>;
   }
   if (problem instanceof ApiError && problem.status === 401) {
-    return <Page action={<ListLink />}><LoginForm title="Work board" fresh={false} onLogin={(password) => api.login(id, password).then(load)} /></Page>;
+    return <LogInAgain id={id} onDone={load} />;
   }
   if (!room) return problem ? <Message title="The conversation could not be loaded"><p>{messageOf(problem)}</p></Message> : <Page><main /></Page>;
 
@@ -87,7 +88,7 @@ export function RoomPage({ id, view, which }: Props) {
   return (
     <div className="room" data-type={room.type}>
       <div className="studio">
-        <Page night={false} title={room.title} action={<><span className="room-type">{typeLabel(room.type)}</span>{room.type === 'work' && <LogOut />}<ListLink /></>}>
+        <Page night={false} title={room.title} action={<><span className="room-type">{typeLabel(room.type)}</span>{room.type === 'work' && <LogOut to={BOARDS} />}<ListLink /></>}>
           <main>
             <StoryRoom key={me.id} room={room} me={me} onChanged={load}>{deck}</StoryRoom>
             {room.type === 'memory' ? (
@@ -108,6 +109,17 @@ export function RoomPage({ id, view, which }: Props) {
       {adding && <AddToRoom room={room} onClose={() => setAdding(false)} onAdded={() => { setAdding(false); void load(); }} />}
     </div>
   );
+}
+
+/** For someone who opened this before and is not logged in now. */
+function LogInAgain({ id, onDone }: { id: string; onDone(): Promise<unknown> }) {
+  const [info, setInfo] = useState<{ title: string; type: ConversationType; people: Who[] }>();
+  const [problem, setProblem] = useState('');
+  useEffect(() => {
+    api.whoLogsIn(id).then((i) => setInfo({ ...i, people: i.people.map((p) => ({ id: p.member_id, name: p.name, state: p.state })) }), (e: unknown) => setProblem(messageOf(e)));
+  }, [id]);
+  if (!info) return problem ? <Message title="The login could not be loaded"><p>{problem}</p></Message> : <Page action={<ListLink />}><main /></Page>;
+  return <Page action={<ListLink />}><LoginForm {...info} onLogin={(password, member) => api.login(id, password, member).then(onDone)} /></Page>;
 }
 
 /** The way from the room to the postcards page, as soon as one postcard is ready. */

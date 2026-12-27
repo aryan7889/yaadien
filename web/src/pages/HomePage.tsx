@@ -1,6 +1,7 @@
 import { ArrowRight, LayoutGrid, Plus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api, messageOf, type Conversation, type Person } from '../api';
+import { LogOut } from '../components/LogOut';
 import { Portrait } from '../components/Portrait';
 import { StartLink } from '../components/StartLink';
 import { PixelScene } from '../pixel/PixelScene';
@@ -36,7 +37,7 @@ export function HomePage({ boards }: { boards: boolean }) {
   const people = shown ? shown.members.map(asParticipant) : me ? [{ id: me.id, name: me.name, connected: true, ...face(me) }] : [];
 
   return (
-    <Page>
+    <Page action={data.all.some((c) => !c.locked) && <LogOut to={boards ? BOARDS : CONVERSATIONS} />}>
       <main className="home">
         <div className="home-list">
           <h2>{boards ? 'Boards' : 'Your conversations'}</h2>

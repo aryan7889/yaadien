@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from server.test_app import host_with, join, phone, token  # first: it points the app at an empty folder
+from server.test_app import enter, host_with, join, password_of, phone, token  # first: it points the app at an empty folder
 from server.test_recordings import setUpModule, sound  # noqa: F401  setUpModule gives a stand-in for Sarvam
 
 import follow_up
@@ -175,7 +175,7 @@ class Day(unittest.TestCase):
     def test_a_shared_phone_shows_the_stories_of_whoever_is_open(self):
         private = self.tell("Arjun", "Mummy")
         shared = self.phones["Mummy"]
-        shared.post(f"/api/join/{token(self.links['Meera'])}").raise_for_status()
+        enter(self.links["Meera"], password_of("Meera"), shared).raise_for_status()
         self.assertEqual(shared.get(f"/api/day-stories/{private}/audio").status_code, 404)
 
     def test_a_story_that_is_not_ready_is_only_its_speakers(self):

@@ -34,7 +34,7 @@ export function CardPage({ id }: { id: string }) {
   };
 
   if (problem instanceof ApiError && problem.status === 404) {
-    return <Message title="This card can’t be opened here"><p>It may be for someone else, it may be gone, or you need to log in to its work board first.</p><ListLink /></Message>;
+    return <Message title="This card can’t be opened here"><p>It may be for someone else, it may be gone, or you need to log in first.</p><ListLink /></Message>;
   }
   if (!card) return problem ? <Message title="The card could not be loaded"><p>{messageOf(problem)}</p></Message> : <Page><main /></Page>;
 

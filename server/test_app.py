@@ -36,7 +36,7 @@ def host_with(*names, type="memory"):
     host.post("/api/me", data={"name": "Aarav"}).raise_for_status()
     ids = [host.post("/api/people", data={"name": n}).json()["id"] for n in names]
     made = host.post("/api/conversations", json={
-        "type": type, "title": "Our Shimla trip", "people": [{"id": i} for i in ids]})
+        "type": type, "title": "Our Shimla trip", "people": [{"id": i} for i in ids], "password": password_of("Aarav")})
     made.raise_for_status()
     body = made.json()
     return host, body["id"], {link["name"]: link for link in body["links"]}
@@ -46,10 +46,17 @@ def token(link):
     return link["url"].rsplit("/", 1)[1]
 
 
+def password_of(name):
+    return f"password of {name}"
+
+
+def enter(link, password, client=None):
+    return (client or phone()).post(f"/api/join/{token(link)}/login", json={"password": password})
+
+
 def join(link):
     client = phone()
-    answer = client.post(f"/api/join/{token(link)}")
-    answer.raise_for_status()
+    enter(link, password_of(link["name"]), client).raise_for_status()
     return client
 
 
@@ -144,7 +151,7 @@ class Access(unittest.TestCase):
         host.post("/api/me", data={"name": "Dadi"})
         papa = host.post("/api/people", data={"name": "Papa"}).json()["id"]
         made = host.post("/api/conversations", json={
-            "type": "family", "title": "Home", "people": [{"id": papa, "other_names": ["Rajesh", " son ", ""]}]}).json()
+            "type": "family", "title": "Home", "password": password_of("Dadi"), "people": [{"id": papa, "other_names": ["Rajesh", " son ", ""]}]}).json()
         self.assertEqual(host.get("/api/people").json()[0]["other_names"], ["Rajesh", "son"])
         self.assertNotIn("Rajesh", join(made["links"][0]).get(f"/api/conversations/{made['id']}").text)
 
@@ -153,15 +160,15 @@ class Access(unittest.TestCase):
         theirs = other.get("/api/people").json()[0]["id"]
         host = phone()
         host.post("/api/me", data={"name": "A"})
-        answer = host.post("/api/conversations", json={"type": "memory", "title": "T", "people": [{"id": theirs}]})
-        self.assertEqual(answer.status_code, 422)
+        answer = host.post("/api/conversations", json={"type": "memory", "title": "T", "password": password_of("A"), "people": [{"id": theirs}]})
+        self.assertIn("saved people", answer.json()["detail"])
 
     def test_photos_only_for_people_who_share_a_conversation(self):
         host = phone()
         host.post("/api/me", data={"name": "A"})
         dadi = host.post("/api/people", data={"name": "Dadi"}, files={"photo": ("d.jpg", JPEG)}).json()
         made = host.post("/api/conversations", json={
-            "type": "memory", "title": "T", "people": [{"id": dadi["id"]}]}).json()
+            "type": "memory", "title": "T", "password": password_of("A"), "people": [{"id": dadi["id"]}]}).json()
         member = join(made["links"][0])
         self.assertEqual(member.get(dadi["photo_url"]).content, JPEG)
         self.assertEqual(phone().get(dadi["photo_url"]).status_code, 404)
@@ -192,7 +199,7 @@ class Creating(unittest.TestCase):
         host.post("/api/me", data={"name": "A"})
         p = host.post("/api/people", data={"name": "B"}).json()["id"]
         for body in ({"title": "  ", "people": [{"id": p}]}, {"title": "T", "people": []}):
-            self.assertEqual(host.post("/api/conversations", json={"type": "memory", **body}).status_code, 422)
+            self.assertEqual(host.post("/api/conversations", json={"type": "memory", "password": password_of("A"), **body}).status_code, 422)
 
     def test_unknown_api_paths_are_not_pages(self):
         self.assertEqual(phone().get("/api/nothing").status_code, 404)
