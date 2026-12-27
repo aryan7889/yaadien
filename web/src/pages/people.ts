@@ -6,19 +6,23 @@ export const asParticipant = (m: Member): Participant => ({ id: m.id, name: m.pe
 
 export const TYPES: { id: ConversationType; label: string; about: string }[] = [
   { id: 'memory', label: 'Memory conversation', about: 'Everyone tells the same memory, each alone. Then each person sees what they missed.' },
+  { id: 'day', label: 'Our Day', about: 'Everyone tells their day, each alone. For every story they choose who can hear it.' },
   { id: 'family', label: 'Family board', about: 'One person speaks about many. Each person privately gets only their own part.' },
   { id: 'friends', label: 'Friends board', about: 'Like a family board, for friends.' },
   { id: 'work', label: 'Work board', about: 'You record one feedback note. After your check, each person gets only their own part. Everyone needs a login.' },
 ];
+/** On a board one person speaks about many. */
+export const isBoard = (type: ConversationType) => type === 'family' || type === 'friends' || type === 'work';
 export const typeLabel = (type: ConversationType) => TYPES.find((t) => t.id === type)!.label;
 
 /** What everyone must know before anyone speaks. */
 export const NOTICE = (type: ConversationType) =>
   type === 'memory'
     ? 'Everyone in this conversation can hear your recording and read its postcard.'
+    : type === 'day' ? 'You choose who can hear your story before you save it.'
     : 'Each person hears only the part meant for them.';
 
-/** On a board nobody is told who has recorded. */
+/** On a board and in Our Day nobody is told who has recorded. */
 export const memberStatus = (m: Member, type: ConversationType) =>
   !m.joined ? 'Not joined yet' : type !== 'memory' ? 'Joined' : { not_recorded: 'Not recorded', recording: 'Recording', processing: 'Processing', ready: 'Postcard ready', saved: 'Story saved', failed: 'Failed' }[m.status];
 

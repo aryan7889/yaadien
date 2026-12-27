@@ -7,7 +7,7 @@ import { PixelScene } from '../pixel/PixelScene';
 import { BOARDS, CONVERSATIONS, Link, NEW_BOARD, roomPath } from '../router';
 import { CardInbox } from './CardInbox';
 import { Message, Page } from './Page';
-import { asParticipant, conversationStatus, face } from './people';
+import { asParticipant, conversationStatus, face, isBoard } from './people';
 
 const FACES = 5;
 const silent = () => 0;
@@ -29,7 +29,7 @@ export function HomePage({ boards }: { boards: boolean }) {
   if (problem) return <Message title="Your conversations could not be loaded"><p>{problem}</p><button type="button" className="btn primary" onClick={load}>Try again</button></Message>;
   if (!data) return <Page><main /></Page>;
 
-  const list = data.all.filter((c) => (c.type !== 'memory') === boards);
+  const list = data.all.filter((c) => isBoard(c.type) === boards);
   const shown = list.find((c) => c.id === picked);
   const first = data.all[0];
   const me = data.me ?? first?.members.find((m) => m.id === first.me)?.person;

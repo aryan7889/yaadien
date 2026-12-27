@@ -110,12 +110,16 @@ def design(recording_id):
 remake = _make
 
 
+# A finished story of a memory conversation. A story of Our Day has points too, but no postcard.
+TOLD = """status = 'ready' AND id IN (SELECT recording_id FROM points) AND member_id IN (
+    SELECT m.id FROM members m JOIN conversations c ON c.id = m.conversation_id WHERE c.type = 'memory')"""
+
+
 def resume_unfinished():
     """Designs that the server stopped in the middle of, and stories that were ready before there were postcards."""
     with db.connect() as con:
         half = [r["id"] for r in con.execute("SELECT id FROM card_designs WHERE status = 'designing'")]
-        none = [r["id"] for r in con.execute("SELECT id FROM recordings WHERE status = 'ready' AND id IN (SELECT recording_id FROM points) "
-                                             "AND id NOT IN (SELECT source_id FROM card_designs)")]
+        none = [r["id"] for r in con.execute(f"SELECT id FROM recordings WHERE {TOLD} AND id NOT IN (SELECT source_id FROM card_designs)")]
     for design_id in half:
         _make(design_id)
     for recording_id in none:

@@ -22,7 +22,9 @@ The full spec is `docs/spec.pdf`.
    chooses.
 9. **The AI never changes words on a board.** It may add punctuation, a title and a design. The lines stay exactly as
    spoken.
-10. **Any topic works.** The app is not limited to festivals or one kind of memory.
+10. **In Our Day the speaker chooses who hears each story.** Only the chosen people, or everyone. Nobody else may learn that a private
+    story exists, not even the host.
+11. **Any topic works.** The app is not limited to festivals or one kind of memory.
 
 ## How we work
 
@@ -89,6 +91,10 @@ The full spec is `docs/spec.pdf`.
   `as_member` answers 401 when a device that joined before is logged out; everyone else still gets "not found". Every new query over `device_members`
   must use `login.OPEN`. A new link keeps the password; only a reset clears it, and it ends that person's older links and logins. Work cards are
   plain, are never shared and are not sent to the AI for a design. `server/test_work.py` is the check that nothing leaves before it is sent.
+- Our Day (`docs/our-day.md`, type `day`) is `server/day.py`, `web/src/pages/DayStories.tsx` and `components/WhoCanHear.tsx`. Every rule about who
+  may hear a story is in `day.py`; `server/test_day.py` must always pass. A story is saved together with a clear choice or not at all, never
+  replaces an older one, and gets no postcard or comparison. A listener never sees whom else the speaker chose. Its three steps are built one
+  at a time. A check like `type != 'memory'` is wrong now: say which types are meant.
 - The shared postcard ("Everyone" tab) is `server/shared.py` with `web/src/scrapbook/Shared.tsx`, `SharedPages.tsx` and `moments.ts`. It shows every moment
   once with everyone's own words and a voice button each; plain code orders the moments and plans the pages. The AI only designs the
   cover picture, once per comparison and never from a disputed moment. It is deleted when any story it came from is deleted.
@@ -119,7 +125,7 @@ From the project folder, after `npm run build` in `web/`:
 - `engine/.venv/Scripts/python -m server` runs the app on port 8000, open to phones on the same Wi-Fi. Add `--local`
   for this computer only, or `--tunnel` for an https address through Cloudflare: phones need https to use the
   microphone. The tunnel's address changes each time, so join links must be made again. Set `PUBLIC_URL` when it runs behind another address.
-- `engine/.venv/Scripts/python -m unittest server.test_app server.test_recordings server.test_photos server.test_story server.test_cards server.test_comparison server.test_scrapbook server.test_translation server.test_board server.test_shared server.test_sorting server.test_private server.test_work` tests the server.
+- `engine/.venv/Scripts/python -m unittest server.test_app server.test_recordings server.test_photos server.test_story server.test_cards server.test_comparison server.test_scrapbook server.test_translation server.test_board server.test_shared server.test_sorting server.test_private server.test_work server.test_day` tests the server.
 - `npm test` and `npm run typecheck`, in `web/`, check the pages.
 
 To test without touching real data, set `YAADEIN_DATA` to an empty folder first.

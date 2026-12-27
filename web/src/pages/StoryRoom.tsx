@@ -1,11 +1,12 @@
 import { FileAudio, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { api, messageOf, type Conversation, type Member } from '../api';
+import { api, messageOf, type Conversation, type Member, type Place } from '../api';
 import { AIAvatar } from '../components/AIAvatar';
 import { AudioPlayer } from '../components/AudioPlayer';
 import { ConversationControls } from '../components/ConversationControls';
 import { LiveTranscription } from '../components/LiveTranscription';
 import { Modal } from '../components/Modal';
+import { isClear, NOBODY_YET, WhoCanHear } from '../components/WhoCanHear';
 import { STORY_LANGUAGES } from '../data/languages';
 import { drafts } from '../engine/drafts';
 import { createStoryRecorder } from '../engine/storyRecorder';
@@ -15,7 +16,7 @@ import { useRecordingClock } from '../hooks/useRecordingClock';
 import { Link, navigate, postcardsPath, setLeaveGuard } from '../router';
 import type { ConversationState } from '../state/types';
 import { CardInbox } from './CardInbox';
-import { asParticipant, NOTICE } from './people';
+import { asParticipant, isBoard, NOTICE } from './people';
 
 const BLOCKED = 'The microphone is blocked. Tap the icon next to the page address, allow the microphone, then try again. You can also upload an audio file.';
 const PROBLEMS: Record<string, string> = {
@@ -34,6 +35,8 @@ const TEXT = {
 
 const NOTE_TEXT = { ...TEXT, endTitle: 'Finish your note?', endBody: 'Next you can listen to it, then let the app sort your lines.' };
 
+const DAY_TEXT = { ...TEXT, endBody: 'Next you can listen to it, then choose who can hear it.' };
+
 function savedLanguage() {
   const wanted = localStorage.getItem('story.language');
   return STORY_LANGUAGES.find(([tag]) => tag === wanted)?.[0] ?? 'auto';
@@ -42,9 +45,10 @@ function savedLanguage() {
 interface Props { room: Conversation; me: Member; onChanged(): Promise<unknown>; children: ReactNode }
 
 /** Records one person's story, or a note on a board. Nobody else's words appear here: hearing them first would change what they
- *  remember, and on a board they are private. */
+ *  remember, and on a board and in Our Day they can be private. */
 export function StoryRoom({ room, me, onChanged, children }: Props) {
-  const board = room.type !== 'memory';
+  const board = isBoard(room.type), day = room.type === 'day';
+  const place: Place = board ? 'boards' : day ? 'days' : 'conversations';
   const it = board ? 'note' : 'story';
   const [language, setLanguage] = useState<string>(savedLanguage);
   const [wordsWork, setWordsWork] = useState(true);
@@ -53,11 +57,12 @@ export function StoryRoom({ room, me, onChanged, children }: Props) {
   const [draft, setDraft] = useState<{ blob: Blob; url: string; uploaded: boolean } | null>(null);
   const [discarding, setDiscarding] = useState<'saved' | 'draft' | null>(null);
   const [leavingTo, setLeavingTo] = useState<string | null>(null);
+  const [hears, setHears] = useState(NOBODY_YET); // Our Day only
   const begun = useRef(false);
   const cutOff = useRef(() => {});
 
   const [recorder] = useState(() => createStoryRecorder({
-    conversationId: room.id, board, speakerId: me.id, language, onLiveWords: setWordsWork, onCutOff: () => cutOff.current(),
+    conversationId: room.id, place, speakerId: me.id, language, onLiveWords: setWordsWork, onCutOff: () => cutOff.current(),
     onPiece: (piece) => void drafts.add(me.id, piece),
   }));
   const initial = useMemo<ConversationState>(() => ({
@@ -66,7 +71,7 @@ export function StoryRoom({ room, me, onChanged, children }: Props) {
     // Only the first value counts; the room refreshes every few seconds.
   }), []);
   const { state, actions } = useConversation(recorder, initial);
-  const saathi = useSaathi(room.id, state, recorder.getLevel, !board && wordsWork);
+  const saathi = useSaathi(room.id, state, recorder.getLevel, room.type === 'memory' && wordsWork);
   const getElapsed = useRecordingClock(state.status);
 
   const unsaved = state.status !== 'ready' || draft !== null;
@@ -108,7 +113,7 @@ export function StoryRoom({ room, me, onChanged, children }: Props) {
     setDraft({ blob, url: URL.createObjectURL(blob), uploaded: false });
   };
   cutOff.current = () => void end(CUT_OFF);
-  const reset = () => { void drafts.clear(me.id); setDraft(null); setProblem(''); actions.reset(); };
+  const reset = () => { void drafts.clear(me.id); setDraft(null); setHears(NOBODY_YET); setProblem(''); actions.reset(); };
   const upload = (file: File | undefined) => {
     if (!file) return;
     setProblem('');
@@ -118,7 +123,7 @@ export function StoryRoom({ room, me, onChanged, children }: Props) {
     setBusy(true);
     setProblem('');
     try {
-      await api.saveRecording(room.id, board, language, draft!.blob);
+      await api.saveRecording(room.id, place, language, draft!.blob, day ? hears : undefined);
       await onChanged();
       reset();
     } catch (error) {
@@ -138,11 +143,12 @@ export function StoryRoom({ room, me, onChanged, children }: Props) {
     <section className="story-card" aria-label="Your recording">
       <h3>Listen to your {it}</h3>
       <AudioPlayer src={draft.url} label="Your recording" />
+      {day && <WhoCanHear people={room.members.filter((m) => m.id !== me.id)} value={hears} onChange={setHears} />}
       <div className="story-actions">
-        <button type="button" className="btn primary" disabled={busy} onClick={() => void save()}>{busy ? 'Saving' : problem && problem !== CUT_OFF && problem !== FOUND ? 'Try again' : board ? 'Sort my note' : 'Save my story'}</button>
+        <button type="button" className="btn primary" disabled={busy || (day && !isClear(hears))} onClick={() => void save()}>{busy ? 'Saving' : problem && problem !== CUT_OFF && problem !== FOUND ? 'Try again' : board ? 'Sort my note' : 'Save my story'}</button>
         <button type="button" className="btn" disabled={busy} onClick={() => (draft.uploaded ? reset() : setDiscarding('draft'))}>{draft.uploaded ? 'Choose another' : 'Record again'}</button>
       </div>
-      <p>{recording ? 'Saving replaces the story you saved before.' : NOTICE(room.type)}</p>
+      <p>{recording ? 'Saving replaces the story you saved before.' : day ? (isClear(hears) ? 'You can change this later.' : 'Choose at least one person, or everyone.') : NOTICE(room.type)}</p>
     </section>
   );
   const picker = (
@@ -181,7 +187,7 @@ export function StoryRoom({ room, me, onChanged, children }: Props) {
             </label>
             {picker}
           </div>
-          <p className="story-privacy">Your recording goes to Sarvam, {board ? 'to show your words and to sort your lines.' : 'to show your words, to find the points in your story, and so Saathi can ask a question when you pause.'}</p>
+          <p className="story-privacy">Your recording goes to Sarvam, {board ? 'to show your words and to sort your lines.' : day ? 'to show your words and to find the points in your story.' : 'to show your words, to find the points in your story, and so Saathi can ask a question when you pause.'}</p>
         </>
       ))}
     </div>
@@ -190,7 +196,7 @@ export function StoryRoom({ room, me, onChanged, children }: Props) {
   return (
     <>
       <div className="stage">
-        <AIAvatar asks={!board} state={saathi.mood} getLevel={recorder.getLevel} />
+        <AIAvatar asks={room.type === 'memory'} state={saathi.mood} getLevel={recorder.getLevel} />
         <LiveTranscription
           state={{ ...state, problem: problem || (live && !wordsWork ? NO_WORDS : null) }} simulated={false} getLevel={recorder.getLevel}
           onOpenMedia={() => {}} question={saathi.question} welcome={welcome} epilogue={review}
@@ -199,7 +205,7 @@ export function StoryRoom({ room, me, onChanged, children }: Props) {
       <div className="deck" data-solo={!room.is_host}>
         {!draft && (
           <ConversationControls
-            text={board ? NOTE_TEXT : recording ? { ...TEXT, start: 'Record again' } : TEXT} busy={busy} status={state.status} muted={state.muted} getElapsed={getElapsed}
+            text={board ? NOTE_TEXT : day ? DAY_TEXT : recording ? { ...TEXT, start: 'Record again' } : TEXT} busy={busy} status={state.status} muted={state.muted} getElapsed={getElapsed}
             onStart={() => void start()} onPause={actions.pause} onResume={actions.resume} onToggleMute={actions.toggleMute} onEnd={() => void end()}
             onReset={reset}
           />

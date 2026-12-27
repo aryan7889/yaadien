@@ -1,4 +1,4 @@
-import { ArrowRight, ImagePlus, UserPlus } from 'lucide-react';
+import { ArrowRight, Headphones, ImagePlus, UserPlus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError, messageOf, type Conversation, type SavedPerson } from '../api';
 import { LoginForm } from '../components/LoginForm';
@@ -11,12 +11,13 @@ import { Postcards } from '../components/Postcards';
 import { Link, postcardsPath } from '../router';
 import { BoardNotes } from './BoardNotes';
 import { CardInbox } from './CardInbox';
+import { DayStories } from './DayStories';
 import { Invites } from './Invites';
 import { ListLink, Message, Page } from './Page';
 import { PeoplePicker } from './PeoplePicker';
 import { LogOut, WorkRoom } from './WorkRoom';
 import { StoryRoom } from './StoryRoom';
-import { asParticipant, memberStatus, rememberLink, typeLabel } from './people';
+import { asParticipant, isBoard, memberStatus, rememberLink, typeLabel } from './people';
 
 const REFRESH_MS = 3000;
 const silent = () => 0;
@@ -57,15 +58,17 @@ export function RoomPage({ id, view, person }: Props) {
       </Page>
     );
   }
-  const sharesPhotos = room.type !== 'work', board = room.type !== 'memory';
+  const board = isBoard(room.type), day = room.type === 'day', sharesPhotos = !day && room.type !== 'work';
+  const goTo = (heading: string) => document.getElementById(heading)?.scrollIntoView({ behavior: 'smooth' });
   const joined = room.members.filter((m) => m.joined).length;
   const deck = (
     <>
       <section className="people" aria-labelledby="people-title">
         <div className="deck-head">
           <h2 id="people-title">People <span className="count" aria-live="polite">{joined} of {room.members.length} joined</span></h2>
-          {/* On a board the photos come after the notes, so there is a short way to them. */}
-          {board && sharesPhotos && <button type="button" className="btn small" onClick={() => document.getElementById('wall-title')?.scrollIntoView({ behavior: 'smooth' })}><ImagePlus size={16} aria-hidden="true" /> Photos</button>}
+          {/* These come far below, so there is a short way to them. */}
+          {board && sharesPhotos && <button type="button" className="btn small" onClick={() => goTo('wall-title')}><ImagePlus size={16} aria-hidden="true" /> Photos</button>}
+          {day && <button type="button" className="btn small" onClick={() => goTo('stories-title')}><Headphones size={16} aria-hidden="true" /> Stories</button>}
           {room.is_host && <button type="button" className="btn small" onClick={() => setAdding(true)}><UserPlus size={16} aria-hidden="true" /> Add person</button>}
         </div>
         <ul className="people-list" data-many={room.members.length > 5}>
@@ -88,7 +91,7 @@ export function RoomPage({ id, view, person }: Props) {
                 <ToPostcards room={room} />
                 <MemoryWall room={room} onChanged={load} />
               </>
-            ) : (
+            ) : day ? <DayStories key={me.id} room={room} /> : (
               <>
                 {room.type !== 'work' && <CardInbox key={`cards-${me.id}`} boardId={room.id} heading="For you" />}
                 <BoardNotes key={me.id} room={room} onAddPerson={() => setAdding(true)} />

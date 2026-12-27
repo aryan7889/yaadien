@@ -17,7 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from server import audio, board, cards, comparison, db, live, login, photos, private, shared, sorting, story, translation
+from server import audio, board, cards, comparison, day, db, live, login, photos, private, shared, sorting, story, translation
 
 COOKIE = "yaadein_device"
 YEAR = 365 * 24 * 3600
@@ -225,7 +225,7 @@ class PersonChoice(BaseModel):
 
 
 class NewConversation(BaseModel):
-    type: Literal["memory", "family", "friends", "work"]
+    type: Literal["memory", "day", "family", "friends", "work"]
     title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
     question: Annotated[str, StringConstraints(strip_whitespace=True, max_length=160)] = ""
     people: list[PersonChoice]
@@ -283,7 +283,7 @@ def conversation_json(con, device, c):
              SELECT id FROM recordings WHERE member_id = m.id ORDER BY created_at DESC LIMIT 1)
            WHERE m.conversation_id = ? ORDER BY m.rowid""", (c["id"],)).fetchall()
     compared = comparison.status(con, c["id"])
-    # On a board nobody may learn that someone else has recorded a note. Speakers get their own notes from another endpoint.
+    # On a board and in Our Day nobody may learn that someone else has recorded. Those recordings have their own endpoints.
     open_to_all = c["type"] == "memory"
     return {
         "id": c["id"], "type": c["type"], "title": c["title"], "question": c["question"],
@@ -608,7 +608,7 @@ def play_point(point_id: str, device: Device):
 def as_speaker(con, device, conversation_id):
     """Like as_member, but only for boards. On a work board only the manager records and sees notes."""
     conversation = as_member(con, device, conversation_id)
-    if conversation["type"] == "memory" or conversation["type"] == "work" and not is_host(con, device, conversation):
+    if conversation["type"] not in ("family", "friends", "work") or conversation["type"] == "work" and not is_host(con, device, conversation):
         raise not_found()
     return conversation
 
@@ -745,6 +745,123 @@ def play_line(line_id: str, device: Device):
         else:
             line, _ = line_for(con, device, line_id)
     return FileResponse(db.DATA / "clips" / line["clip_path"], media_type="audio/mpeg", headers={"Cache-Control": "private, no-store"})
+
+
+# ---------- Our Day: each speaker chooses who can hear a story. The rules are in day.py ----------
+
+def as_teller(con, device, conversation_id):
+    """Like as_member, but only for Our Day."""
+    conversation = as_member(con, device, conversation_id)
+    if conversation["type"] != "day":
+        raise not_found()
+    return conversation
+
+
+def teller(conversation_id: str, device: Device):
+    with db.connect() as con:
+        return as_teller(con, device, conversation_id)["me"]
+
+
+def day_story_for(con, device, recording_id, own):
+    """A story this device's person may hear, or, with own, one they told. For everyone else, the host included, it does not exist."""
+    row = con.execute("""SELECT r.*, m.conversation_id FROM recordings r JOIN members m ON m.id = r.member_id
+                         WHERE r.id = ?""", (recording_id,)).fetchone()
+    if not row:
+        raise not_found()
+    me = as_teller(con, device, row["conversation_id"])["me"]
+    if me != row["member_id"] and (own or not day.may_hear(con, me, recording_id)):
+        raise not_found()
+    return row
+
+
+def chosen_listeners(con, conversation_id, me, everyone, listeners):
+    """The choice must be clear: everyone, or at least one other person who is here."""
+    if everyone == bool(listeners) or not set(listeners) <= day.others(con, conversation_id, me):
+        raise HTTPException(422, "Choose who can hear this.")
+
+
+@app.post("/api/days/{conversation_id}/live")
+async def live_day_words(request: Request, member_id: Annotated[str, Depends(teller)],
+                         language: Annotated[str, Depends(known_language)], state: Literal["on", "paused", "end"] = "on"):
+    return await hear(request, member_id, language, state)
+
+
+@app.get("/api/days/{conversation_id}/stories")
+def get_day_stories(member_id: Annotated[str, Depends(teller)], conversation_id: str):
+    """My own stories and the ones I may hear, newest first."""
+    with db.connect() as con:
+        return day.stories(con, conversation_id, member_id)
+
+
+@app.post("/api/days/{conversation_id}/stories")
+def save_day_story(conversation_id: str, jobs: BackgroundTasks, member_id: Annotated[str, Depends(teller)],
+                   language: Annotated[str, Depends(known_language)], file: Annotated[UploadFile, File()],
+                   everyone: Annotated[bool, Form()] = False, listeners: Annotated[list[str], Form()] = []):
+    """A new story. The ones before it stay. It is saved together with who can hear it, never without."""
+    with db.connect() as con:
+        chosen_listeners(con, conversation_id, member_id, everyone, listeners)
+    original = audio.store(file)
+    if not original:
+        raise HTTPException(422, "This file is not a recording we can read, or it is larger than 95 MB.")
+    with db.connect() as con:
+        recording_id = audio.add(con, member_id, original, language)
+        day.open_to(con, recording_id, everyone, listeners)
+    jobs.add_task(story.process, recording_id)
+    return {"id": recording_id}
+
+
+class Listeners(BaseModel):
+    everyone: bool = False
+    listeners: list[str] = []
+
+
+@app.put("/api/day-stories/{recording_id}/listeners")
+def change_listeners(recording_id: str, body: Listeners, device: Device):
+    """Only the speaker can change who hears a story. For anyone left out it is gone at once."""
+    with db.connect() as con:
+        row = day_story_for(con, device, recording_id, own=True)
+        chosen_listeners(con, row["conversation_id"], row["member_id"], body.everyone, body.listeners)
+        day.open_to(con, recording_id, body.everyone, body.listeners)
+    return {"id": recording_id}
+
+
+@app.post("/api/day-stories/{recording_id}/retry")
+def retry_day_story(recording_id: str, jobs: BackgroundTasks, device: Device):
+    with db.connect() as con:
+        day_story_for(con, device, recording_id, own=True)
+        if con.execute("UPDATE recordings SET status = 'processing', error = NULL WHERE id = ? AND status = 'failed'",
+                       (recording_id,)).rowcount:
+            jobs.add_task(story.process, recording_id)
+    return {"id": recording_id}
+
+
+@app.delete("/api/day-stories/{recording_id}")
+def delete_day_story(recording_id: str, device: Device):
+    """This one story is gone for everyone. The speaker's other stories stay."""
+    with db.connect() as con:
+        row = day_story_for(con, device, recording_id, own=True)
+        con.execute("DELETE FROM recordings WHERE id = ?", (recording_id,))
+    audio.remove(row)
+    return {"deleted": True}
+
+
+@app.get("/api/day-stories/{recording_id}/audio")
+def play_day_story(recording_id: str, device: Device):
+    with db.connect() as con:
+        row = day_story_for(con, device, recording_id, own=False)
+    if not row["playback_path"]:
+        raise not_found()
+    return FileResponse(audio.folder() / row["playback_path"], media_type="audio/mpeg", headers={"Cache-Control": "private, no-store"})
+
+
+@app.get("/api/day-points/{point_id}/clip")
+def play_day_point(point_id: str, device: Device):
+    with db.connect() as con:
+        point = con.execute("SELECT recording_id, clip_path FROM points WHERE id = ?", (point_id,)).fetchone()
+        if not point:
+            raise not_found()
+        day_story_for(con, device, point["recording_id"], own=False)
+    return FileResponse(db.DATA / "clips" / point["clip_path"], media_type="audio/mpeg", headers={"Cache-Control": "private, no-store"})
 
 
 # ---------- private cards ----------

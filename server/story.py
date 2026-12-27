@@ -122,7 +122,7 @@ def _points(row, length):
 
 
 def _finish(row, title, found):
-    """Everything appears together. A new recording replaces the old one only now, when it is ready."""
+    """Everything appears together. In a memory conversation a new recording replaces the old one only now, when it is ready."""
     with db.connect() as con:
         if not con.execute("UPDATE recordings SET status = 'ready', error = NULL, title = ?, edited = 0 WHERE id = ?",
                            (title, row["id"])).rowcount:
@@ -132,7 +132,7 @@ def _finish(row, title, found):
         con.execute("DELETE FROM scrapbooks WHERE recording_id = ?", (row["id"],))
         con.executemany("INSERT INTO points VALUES (?,?,?,?,?,?,?)", found)
         old = con.execute("SELECT * FROM recordings WHERE member_id = ? AND created_at < ?",
-                          (row["member_id"], row["created_at"])).fetchall()
+                          (row["member_id"], row["created_at"])).fetchall() if row["type"] == "memory" else []
         con.executemany("DELETE FROM recordings WHERE id = ?", [(o["id"],) for o in old])
     for o in old:
         audio.remove(o)
@@ -140,8 +140,8 @@ def _finish(row, title, found):
 
 def process(recording_id):
     with db.connect() as con:
-        row = con.execute("""SELECT r.*, p.name, m.conversation_id FROM recordings r JOIN members m ON m.id = r.member_id
-                             JOIN people p ON p.id = m.person_id WHERE r.id = ?""", (recording_id,)).fetchone()
+        row = con.execute("""SELECT r.*, p.name, m.conversation_id, c.type FROM recordings r JOIN members m ON m.id = r.member_id
+                             JOIN people p ON p.id = m.person_id JOIN conversations c ON c.id = m.conversation_id WHERE r.id = ?""", (recording_id,)).fetchone()
     if not row:
         return
     try:
@@ -165,6 +165,8 @@ def process(recording_id):
     except Gone:
         audio.remove(row)
     else:
+        if row["type"] != "memory":
+            return  # a story of Our Day may be private: it has no postcard and is never compared
         cards.design(recording_id)  # the words and voices are saved, so a design problem can block nothing
         scrapbook.make(recording_id)
         comparison.when_everyone_is_ready(row["conversation_id"])
@@ -174,7 +176,7 @@ def resume_unfinished():
     """Recordings that were being processed when the server stopped."""
     with db.connect() as con:
         ids = [r["id"] for r in con.execute("""SELECT r.id FROM recordings r JOIN members m ON m.id = r.member_id
-               JOIN conversations c ON c.id = m.conversation_id WHERE r.status = 'processing' AND c.type = 'memory'""")]
+               JOIN conversations c ON c.id = m.conversation_id WHERE r.status = 'processing' AND c.type IN ('memory', 'day')""")]
     for recording_id in ids:
         process(recording_id)
     cards.resume_unfinished()

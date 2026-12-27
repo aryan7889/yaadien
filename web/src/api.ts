@@ -2,7 +2,7 @@
 import type { Moment } from './scrapbook/moments.ts';
 import type { Sorted } from './scrapbook/pages.ts';
 
-export type ConversationType = 'memory' | 'family' | 'friends' | 'work';
+export type ConversationType = 'memory' | 'day' | 'family' | 'friends' | 'work';
 export interface Person { id: string; name: string; relation: string; portrait: number; photo_url: string | null }
 export interface SavedPerson extends Person { other_names: string[] }
 /** 'saved' is a story kept before the app could find points. */
@@ -60,6 +60,16 @@ export interface BoardMessage {
   /** Lines that nobody has yet. On a work board they wait for Send all. */
   unsent: number;
 }
+/** Who may hear a story of Our Day: everyone, or the chosen members. */
+export interface Hears { everyone: boolean; listeners: string[] }
+/** A story of Our Day that I told or may hear. heard_by: 'me' means nobody else was chosen. mine is there only for its speaker. */
+export interface DayStory {
+  id: string; member_id: string; created_at: number; status: 'processing' | 'ready' | 'failed'; title: string; duration_sec: number | null;
+  audio_url: string | null; heard_by: 'everyone' | 'me' | 'some'; points: { id: string; text: string; clip_url: string }[];
+  mine?: { listeners: string[]; error: string | null; can_retry: boolean };
+}
+/** Each kind of place keeps its recordings behind its own addresses, with its own rules about who may hear them. */
+export type Place = 'conversations' | 'boards' | 'days';
 /** A card that one person got from one note. mine is false when its owner shared it with the board. */
 export interface CardSummary {
   id: string; conversation_id: string; title: string; type: ConversationType; mine: boolean; sender: Person; receiver: Person; new: boolean; at: number;
@@ -168,14 +178,18 @@ export const api = {
   addMember: (conversationId: string, personId: string) => post<JoinLink>(`/conversations/${conversationId}/members`, { id: personId }),
   /** forget: this person chooses a new password on a work board. */
   newLink: (memberId: string, forget = false) => post<JoinLink>(`/members/${memberId}/link${forget ? '?forget=true' : ''}`),
-  live: (id: string, board: boolean, language: string, state: string, sound: Uint8Array<ArrayBuffer>) =>
+  live: (id: string, place: Place, language: string, state: string, sound: Uint8Array<ArrayBuffer>) =>
     call<{ events: { id: string; text: string; final: boolean }[]; available: boolean }>(
-      `/${board ? 'boards' : 'conversations'}/${id}/live?language=${language}&state=${state}`, { method: 'POST', body: sound, headers: { 'Content-Type': 'application/octet-stream' } }),
-  /** On a board this adds a private note. In a memory conversation it is my story, which replaces the one before. */
-  saveRecording: (id: string, board: boolean, language: string, sound: Blob) => {
+      `/${place}/${id}/live?language=${language}&state=${state}`, { method: 'POST', body: sound, headers: { 'Content-Type': 'application/octet-stream' } }),
+  /** On a board this adds a private note, in Our Day a story for whoever hears says. In a memory conversation it replaces my story from before. */
+  saveRecording: (id: string, place: Place, language: string, sound: Blob, hears?: Hears) => {
     const form = new FormData();
     form.set('file', sound, 'recording');
-    return call<{ id: string }>(`/${board ? `boards/${id}/notes` : `conversations/${id}/recordings`}?language=${language}`, { method: 'POST', body: form });
+    if (hears) {
+      form.set('everyone', String(hears.everyone));
+      hears.listeners.forEach((member) => form.append('listeners', member));
+    }
+    return call<{ id: string }>(`/${place}/${id}/${{ boards: 'notes', days: 'stories', conversations: 'recordings' }[place]}?language=${language}`, { method: 'POST', body: form });
   },
   retryRecording: (id: string) => post<{ id: string }>(`/recordings/${id}/retry`),
   deleteRecording: (id: string) => call<{ deleted: boolean }>(`/recordings/${id}`, { method: 'DELETE' }),
@@ -199,6 +213,11 @@ export const api = {
   inbox: () => call<CardSummary[]>('/me/cards'),
   card: (id: string) => call<PrivateCard>(`/cards/${encodeURIComponent(id)}`),
   shareCard: (id: string, on: boolean) => call<{ id: string }>(`/cards/${id}/share`, { method: on ? 'POST' : 'DELETE' }),
+  dayStories: (dayId: string) => call<DayStory[]>(`/days/${dayId}/stories`),
+  changeHears: (storyId: string, hears: Hears) =>
+    call<{ id: string }>(`/day-stories/${storyId}/listeners`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(hears) }),
+  retryDayStory: (id: string) => post<{ id: string }>(`/day-stories/${id}/retry`),
+  deleteDayStory: (id: string) => call<{ deleted: boolean }>(`/day-stories/${id}`, { method: 'DELETE' }),
   retryNote: (id: string) => post<{ id: string }>(`/notes/${id}/retry`),
   deleteNote: (id: string) => call<{ deleted: boolean }>(`/notes/${id}`, { method: 'DELETE' }),
   noteUrl: (id: string) => `/api/notes/${id}/audio`,

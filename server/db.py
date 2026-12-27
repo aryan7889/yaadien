@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS people (
 
 CREATE TABLE IF NOT EXISTS conversations (
   id TEXT PRIMARY KEY, host_id TEXT NOT NULL REFERENCES people(id),
-  type TEXT NOT NULL CHECK (type IN ('memory', 'family', 'friends', 'work')),
+  type TEXT NOT NULL CHECK (type IN ('memory', 'day', 'family', 'friends', 'work')),
   title TEXT NOT NULL, question TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'recording',
   created_at REAL NOT NULL);
 
@@ -47,12 +47,19 @@ CREATE TABLE IF NOT EXISTS logins_open (
   ends_at REAL NOT NULL, PRIMARY KEY (device_id, person_id));
 
 -- status: processing, ready or failed; "saved" is a story kept before the app could find points. title names the
--- story and comes with its points. A member's newest recording is the one that counts.
+-- story and comes with its points. In a memory conversation a member's newest recording is the one that counts.
 CREATE TABLE IF NOT EXISTS recordings (
   id TEXT PRIMARY KEY, member_id TEXT NOT NULL REFERENCES members(id) ON DELETE CASCADE,
   original_path TEXT NOT NULL, playback_path TEXT, duration_sec REAL, language TEXT NOT NULL,
   status TEXT NOT NULL, error TEXT, created_at REAL NOT NULL, title TEXT NOT NULL DEFAULT '',
   levels TEXT NOT NULL DEFAULT '[]', edited INTEGER NOT NULL DEFAULT 0);
+
+-- Who may hear a story of Our Day. A recording without a row in day_stories is heard by its speaker only. See server/day.py.
+CREATE TABLE IF NOT EXISTS day_stories (
+  recording_id TEXT PRIMARY KEY REFERENCES recordings(id) ON DELETE CASCADE, everyone INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS day_listeners (
+  recording_id TEXT NOT NULL REFERENCES day_stories(recording_id) ON DELETE CASCADE,
+  member_id TEXT NOT NULL REFERENCES members(id) ON DELETE CASCADE, PRIMARY KEY (recording_id, member_id));
 
 -- What was said, and the key points. Times are seconds in the recording. clip_path is inside data/clips.
 CREATE TABLE IF NOT EXISTS sentences (
@@ -161,10 +168,32 @@ CREATE TRIGGER IF NOT EXISTS forget_conversations_words AFTER DELETE ON conversa
 """
 
 
+def _allow_our_day():
+    """A database made before Our Day refuses its type, and SQLite can only change that rule by making the table again. All or nothing."""
+    con = sqlite3.connect(DATA / "app.db", timeout=10, isolation_level=None)
+    try:
+        old = con.execute("SELECT sql FROM sqlite_master WHERE name = 'conversations'").fetchone()
+        if not old or "'day'" in old[0]:
+            return
+        con.execute("PRAGMA foreign_keys = OFF")  # or dropping the old table would delete everything that belongs to it
+        con.execute("PRAGMA legacy_alter_table = ON")  # leaves the other tables pointing at the name "conversations"
+        con.execute("BEGIN IMMEDIATE")
+        con.execute(old[0].replace("conversations", "conversations_new", 1).replace("('memory',", "('memory', 'day',", 1))
+        con.execute("INSERT INTO conversations_new SELECT * FROM conversations")
+        con.execute("DROP TABLE conversations")  # its trigger goes too; SCHEMA makes it again
+        con.execute("ALTER TABLE conversations_new RENAME TO conversations")
+        if con.execute("PRAGMA foreign_key_check").fetchone():
+            raise RuntimeError("The database could not be prepared for Our Day. Nothing was changed.")
+        con.execute("COMMIT")
+    finally:
+        con.close()  # an unfinished change is undone
+
+
 def prepare():
     global _open
     for name in ("avatars", "recordings", "photos", "clips"):
         (DATA / name).mkdir(parents=True, exist_ok=True)
+    _allow_our_day()
     with connect() as con:
         con.execute("PRAGMA journal_mode = WAL")
         con.executescript(SCHEMA)

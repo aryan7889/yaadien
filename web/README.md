@@ -17,6 +17,7 @@ Screens are listed in `src/main.tsx`:
 - `/c/<id>`: the conversation room. `src/pages/StoryRoom.tsx` is the screen, `src/engine/drafts.ts` keeps what is not saved yet, `src/engine/saathi.ts` decides when Saathi asks, `src/engine/storyRecorder.ts` records,
   and `src/engine/liveWords.ts` shows the words while you speak. `src/components/MemoryWall.tsx` shows everyone's photos on a
   turning block on phones and a wide stage on laptops (`PhotoRing.tsx`).
+  In Our Day it asks who can hear the story before saving it (`components/WhoCanHear.tsx`), and `DayStories.tsx` lists the ones you may hear.
   On a board the same screen records a private note, and `BoardNotes.tsx` with `components/LineSorter.tsx` lets its speaker
   choose who gets each line.
 - `/c/<id>/postcards`: everyone's postcards, the shared one and the album (`components/Postcards.tsx`). `/c/<id>/missed`: what you missed, and

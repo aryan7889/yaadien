@@ -5,7 +5,7 @@ import { PasswordField, SHORTEST_PASSWORD } from '../components/LoginForm';
 import { navigate, roomPath } from '../router';
 import { ListLink, Message, Page } from './Page';
 import { PeoplePicker } from './PeoplePicker';
-import { rememberLink, TYPES } from './people';
+import { isBoard, rememberLink, TYPES } from './people';
 
 /** Choose people: type, title, question and who is in it. Creating makes one private link per person. */
 export function NewPage({ board }: { board: boolean }) {
@@ -74,7 +74,7 @@ export function NewPage({ board }: { board: boolean }) {
     );
   }
 
-  const isBoard = type !== 'memory';
+  const boardType = isBoard(type), day = type === 'day';
   const namesOf = (p: SavedPerson) => otherNames[p.id] ?? p.other_names.join(', ');
   const asksPassword = type === 'work' && work !== 'open';
   const chosen = people.filter((p) => selected.includes(p.id));
@@ -85,7 +85,7 @@ export function NewPage({ board }: { board: boolean }) {
     try {
       const { id, links } = await api.create({
         type, title: title.trim(), question: question.trim(),
-        ...(asksPassword && { password }), people: chosen.map((p) => ({ id: p.id, ...(isBoard && { other_names: namesOf(p).split(',') }) })),
+        ...(asksPassword && { password }), people: chosen.map((p) => ({ id: p.id, ...(boardType && { other_names: namesOf(p).split(',') }) })),
       });
       links.forEach(rememberLink);
       navigate(roomPath(id), true);
@@ -96,7 +96,7 @@ export function NewPage({ board }: { board: boolean }) {
     <Page action={<ListLink />}>
       <main className="form-page">
         <form key="create" onSubmit={create}>
-          <h2>{isBoard ? 'New board' : 'New conversation'}</h2>
+          <h2>{boardType ? 'New board' : day ? 'Start Our Day' : 'New conversation'}</h2>
           <fieldset>
             <legend>What are you making?</legend>
             <div className="types">
@@ -108,15 +108,15 @@ export function NewPage({ board }: { board: boolean }) {
             </div>
           </fieldset>
           <div className="form-fields">
-            <label className="field">Title<input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} required placeholder={type === 'work' ? 'June feedback' : isBoard ? 'Our family' : 'Our Shimla trip'} /></label>
-            <label className="field">A question to help people start (optional)<input value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={160} placeholder="What do you remember most?" /></label>
+            <label className="field">Title<input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={80} required placeholder={type === 'work' ? 'June feedback' : day ? 'Our Day' : boardType ? 'Our family' : 'Our Shimla trip'} /></label>
+            <label className="field">A question to help people start (optional)<input value={question} onChange={(e) => setQuestion(e.target.value)} maxLength={160} placeholder={day ? 'How was your day?' : 'What do you remember most?'} /></label>
           </div>
           <fieldset>
             <legend>Who is in it, besides you?</legend>
             <PeoplePicker people={people} selectedIds={selected} onChange={setSelected}
               onSaved={(p) => { setPeople((all) => [...all, p]); setSelected((ids) => [...ids, p.id]); }} />
           </fieldset>
-          {isBoard && chosen.length > 0 && (
+          {boardType && chosen.length > 0 && (
             <fieldset>
               <legend>What else might the speaker call them?</legend>
               <p className="form-hint">Separate names with commas, for example: Rajesh, son. They help each line reach the right person.</p>

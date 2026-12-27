@@ -145,7 +145,7 @@ def resume_unfinished():
     """Notes that were being sorted when the server stopped."""
     with db.connect() as con:
         ids = [r["id"] for r in con.execute("""SELECT r.id FROM recordings r JOIN members m ON m.id = r.member_id
-               JOIN conversations c ON c.id = m.conversation_id WHERE r.status = 'processing' AND c.type != 'memory'""")]
+               JOIN conversations c ON c.id = m.conversation_id WHERE r.status = 'processing' AND c.type IN ('family', 'friends', 'work')""")]
     for recording_id in ids:
         process(recording_id)
     private.design()

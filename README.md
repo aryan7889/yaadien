@@ -39,6 +39,10 @@ line it is not sure about until the speaker chooses. Each person gets a private 
 a work board nothing is sent before the manager has checked every card. On family and friends boards anyone can also add photos,
 which everyone on that board sees.
 
+**In Our Day** it is the other way round: many people speak, and each chooses who hears them. Children can tell their day alone, on
+their own phone, and choose for every story: only the people they pick, or everyone in the family. Nobody else is told that a private
+story exists. A card for each day with "Play all", and a question to ask each child, come next: see [the plan](docs/our-day.md).
+
 It works for any number of people and any kind of memory. A comparison needs at least two finished stories.
 
 **The voice is always real.** Every play button plays the original recording. The app never uses an AI-generated voice.
@@ -168,7 +172,7 @@ To work on the pages, start the server and then run `npm run dev` in `web/`. It 
 The server tests use stand-ins for Sarvam, so they cost nothing:
 
 ```powershell
-engine/.venv/Scripts/python -m unittest server.test_app server.test_recordings server.test_photos server.test_story server.test_cards server.test_comparison server.test_scrapbook server.test_translation server.test_board server.test_shared server.test_sorting server.test_private server.test_work
+engine/.venv/Scripts/python -m unittest server.test_app server.test_recordings server.test_photos server.test_story server.test_cards server.test_comparison server.test_scrapbook server.test_translation server.test_board server.test_shared server.test_sorting server.test_private server.test_work server.test_day
 ```
 
 The pages, from `web/`:
@@ -233,6 +237,8 @@ an illness or an accident.
   card and its clips, and nothing else. Taking a line back removes it from the card, but the person may already have heard it.
 - A join link opens the app as that person, and the host of a conversation can make a new link for anyone in it. So the host could
   open someone's private cards on a family or friends board that way. Work boards close this gap with a login.
+- In Our Day a story and its clips open only for its speaker and the people they chose. Others are not told that it exists. The host
+  could open one with a new link for someone it was meant for, as on a family board.
 - On a work board everyone has their own password, and only the manager records. A person chooses the password when they first open
   their link, so send each link to the right person. The app stores only a salted hash. A login ends 12 hours after its last use.
   The manager can reset someone's password, but nobody can reset the manager's own.
@@ -253,5 +259,6 @@ an illness or an accident.
 | Family and friends boards: record a note, and the app sorts each line to the person it is for | Ready |
 | Private cards: each person gets only their own lines, the speaker can take a line back, the receiver can share the card | Ready |
 | Work boards: a login for everyone, and nothing leaves before the manager checks every card and taps Send all | Ready |
+| Our Day, step 1 of 3: record a story and choose who can hear it | Ready |
 | Saathi's questions: one short question in text when someone goes quiet while telling a memory | Ready |
 | A recording that was not saved is kept on the device and offered again | Ready |
