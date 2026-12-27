@@ -43,7 +43,7 @@ export function PenWords({ lines, writing, getLevel }: Props) {
         y = here.offsetTop + here.offsetHeight * 0.72;
         if (busy) {
           here.dataset.now = '';
-          const hidden = `${100 - part * 100}%`; // a little room above and below for tall letters
+          const hidden = `${(100 - part * 100).toFixed(1)}%`; // a little room above and below for tall letters
           here.style.clipPath = rtl ? `inset(-40% -10% -40% ${hidden})` : `inset(-40% ${hidden} -40% -10%)`;
         }
       }

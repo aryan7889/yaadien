@@ -3,7 +3,7 @@ import type { AssistantState } from '../state/types';
 import { DotAgent, type DotAgentState } from './DotAgent';
 
 const STATES: Record<AssistantState, DotAgentState> = { idle: 'idle', listening: 'listening', processing: 'thinking', speaking: 'speaking' };
-const INK = ['var(--ink)', 'var(--pen-barrel)'];
+const INK = ['var(--dots-high)', 'var(--dots-low)'];
 
 /** Saathi as a cloud of ink dots. It moves with the speaker's real voice, swirls while it thinks and opens up when it asks. */
 export function SaathiDots({ state, getLevel }: { state: AssistantState; getLevel(): number }) {
