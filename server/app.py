@@ -17,7 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from server import audio, board, cards, comparison, day, db, live, login, photos, private, shared, sorting, starters, story, translation
+from server import audio, board, cards, comparison, day, db, hosting, live, login, photos, private, shared, sorting, starters, story, translation
 
 COOKIE = "yaadein_device"
 YEAR = 365 * 24 * 3600
@@ -41,6 +41,7 @@ async def lifespan(_):
 
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+app.add_middleware(hosting.Guard)
 
 
 def new_id():
@@ -57,6 +58,14 @@ def not_found():
 
 def needs_invitation():
     return HTTPException(403, "You need an invitation to start conversations here. An invitation works once, for 7 days.")
+
+
+@app.get("/api/health")
+def health():
+    """For the server that runs the app: it is up and can read its data."""
+    with db.connect() as con:
+        con.execute("SELECT 1 FROM people LIMIT 1").fetchone()
+    return {"ok": True}
 
 
 # ---------- who is asking ----------

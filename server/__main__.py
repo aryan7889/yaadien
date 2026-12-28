@@ -1,6 +1,7 @@
 """python -m server            open to phones on the same Wi-Fi (no microphone there: phones need https for that)
 python -m server --tunnel   an https address through Cloudflare, so phones can record. Anyone with a link can reach it.
 python -m server --local    only this computer
+python -m server --server   on a public server that gives it an https address, such as Railway. See docs/server.md
 python -m server --new-password "Name"   someone who starts conversations forgot their own password: they choose a new one. It only
                                          works here, on the computer that runs the app. Everyone else asks their host.
 python -m server --owner "Name"          this person can invite others to start conversations. It only works here too."""
@@ -13,8 +14,9 @@ import threading
 
 import uvicorn
 
-from server import db, starters
+from server import db, hosting, starters
 from server.app import DIST, lan_address
+from config import api_key  # in engine/, see server/__init__.py
 
 PORT = 8000
 
@@ -84,6 +86,17 @@ if __name__ == "__main__":
     with db.connect() as con:
         if starters.without_owner(con):
             print('Nobody can invite people to start conversations yet. To be the owner, run: python -m server --owner "Your name"', flush=True)
+    if "--server" in sys.argv:
+        problem = hosting.problem()
+        if problem:
+            sys.exit(problem)
+        print(f"The app is at {hosting.public_address() or 'an address that is not set yet'}", flush=True)
+        if not api_key():
+            print("SARVAM_API_KEY is not set: recordings are kept, but nothing is written down or compared.", flush=True)
+        # Only the server's own front door reaches this port, so its word is taken for https. An update waits for uploads to finish.
+        uvicorn.run("server.app:app", host="0.0.0.0", port=int(os.environ.get("PORT", PORT)), access_log=False, log_level="warning",
+                    proxy_headers=True, forwarded_allow_ips="*", timeout_graceful_shutdown=25)
+        sys.exit()
     wifi = not {"--local", "--tunnel"} & set(sys.argv)
     print(f"This computer: http://localhost:{PORT}", flush=True)
     if wifi:

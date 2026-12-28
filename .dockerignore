@@ -1,0 +1,11 @@
+# Only what is named here can get into the image, so recordings and the key never do.
+*
+!engine/*.py
+!server/*.py
+!server/requirements.lock
+!web
+web/node_modules
+web/dist
+**/.env*
+**/node_modules
+**/dist

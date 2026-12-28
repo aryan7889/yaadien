@@ -1,0 +1,28 @@
+# The app on a public server
+
+`python -m server --server` runs the app on a server that gives it an https address. The `Dockerfile` in the project folder builds
+everything it needs: Python, Node, FFmpeg and the pages. The plan is Railway, in Singapore. **Nothing is online yet.**
+
+## What must be set there
+
+| Setting | Value | Why |
+|---|---|---|
+| Volume | mounted at `/data`, only one | Recordings, photos and the database live here. Without it the app refuses to start on Railway, because an update would delete everything. |
+| `START_CODE` | a long secret, at least 20 characters | While the app is empty, only whoever opens `/start/<this code>` becomes the owner. Without it the app refuses to start. It is worth nothing once there is an owner. |
+| `SARVAM_API_KEY` | your key | Enter it yourself on Railway's own page. Without it recordings are kept, but nothing is written down. |
+| `RAILWAY_DEPLOYMENT_DRAINING_SECONDS` | `30` | An update lets uploads finish. Railway's own value is 0, which cuts them off. |
+| Health check | `/api/health` | Railway sees that the app is up and can read its data. |
+| Region | Southeast Asia (Singapore) | The nearest one to India. |
+
+Set these on Railway's settings page. Its settings file (`railway.json`) stops working for new apps, so there is none here.
+`PORT` and the public address come from Railway. Set `PUBLIC_URL` only for a web name of your own.
+
+## Good to know
+
+- An update takes the app offline for a moment. A recording that is not saved yet stays on the person's own device, and work
+  that was interrupted goes on by itself.
+- A file over 97 MB is refused before it fills the disk.
+- The program keeps no list of the addresses people open, because join links and invitations are secret.
+- `python -m server --owner "Name"` and `--new-password "Name"` work on the server too, in its own terminal.
+- `.dockerignore` names the only files that may get into the built app, so recordings and the key never do.
+- After changing a Python package, write `server/requirements.lock` again: `engine/.venv/Scripts/python -m pip freeze`.
