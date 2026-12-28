@@ -19,10 +19,12 @@ Set these on Railway's settings page. Its settings file (`railway.json`) stops w
 
 ## Good to know
 
-- An update takes the app offline for a moment. A recording that is not saved yet stays on the person's own device, and work
+- An update takes the app offline for a few seconds, or up to half a minute while a story is being processed. A recording that is not saved yet stays on the person's own device, and work
   that was interrupted goes on by itself.
 - A file over 97 MB is refused before it fills the disk.
 - The program keeps no list of the addresses people open, because join links and invitations are secret.
 - `python -m server --owner "Name"` and `--new-password "Name"` work on the server too, in its own terminal.
 - `.dockerignore` names the only files that may get into the built app, so recordings and the key never do.
+- To try the container on this computer, with Docker running and made-up data only: `docker build -t yaadein-test .`, then
+  `docker run --rm -e YAADEIN_DATA=/tmp/d yaadein-test python -m unittest server.test_app`, and the same for the other suites.
 - After changing a Python package, write `server/requirements.lock` again: `engine/.venv/Scripts/python -m pip freeze`.
