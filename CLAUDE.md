@@ -93,7 +93,7 @@ The full spec is `docs/spec.pdf`.
 - The login is `server/login.py`, `LoginForm.tsx` and `LogOut.tsx`, and `server/test_login.py` must always pass. It lasts 90 days, on work boards 12 hours, and using
   a family board must never bring a work login back (`ends_at` and `stays_until`). People of one host take turns on a shared device. Someone who joined
   before there were logins chooses a password on that device; after a reset only the new link lets them. A host's own: `-m server --new-password`.
-- A public server (Railway, planned) runs `-m server --server`: `server/hosting.py`, `Dockerfile`, `docs/server.md`. It refuses to start without a volume or
+- A public server (Railway, a test with made-up data; fixed to one commit, so a push does not update it) runs `-m server --server`: `server/hosting.py`, `Dockerfile`, `docs/server.md`. It refuses to start without a volume or
   a `START_CODE`. `server/test_hosting.py` must always pass. Moving the real data online needs the user's clear yes.
 - Who can start conversations is `server/starters.py` and `web/src/pages/StartersPage.tsx`; `server/test_starters.py` must always pass. Starting or adding
   people needs an invitation from the owner, joining never does. The other tests let anyone start (`starters.may_begin` in `test_app.py`).

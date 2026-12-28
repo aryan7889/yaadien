@@ -1,7 +1,8 @@
 # The app on a public server
 
 `python -m server --server` runs the app on a server that gives it an https address. The `Dockerfile` in the project folder builds
-everything it needs: Python, Node, FFmpeg and the pages. The plan is Railway, in Singapore. **Nothing is online yet.**
+everything it needs: Python, Node, FFmpeg and the pages. It runs on Railway, in Singapore, as a test since
+28 December 2026: **with made-up stories only**, on the free trial (0.5 GB of storage). The real data is still only on the family's own computer.
 
 ## What must be set there
 
@@ -16,6 +17,11 @@ everything it needs: Python, Node, FFmpeg and the pages. The plan is Railway, in
 
 Set these on Railway's settings page. Its settings file (`railway.json`) stops working for new apps, so there is none here.
 `PORT` and the public address come from Railway. Set `PUBLIC_URL` only for a web name of your own.
+
+## Putting a new version online
+
+The app there stays on one fixed commit, so a push to GitHub changes nothing online. To update it, connect the service to the
+repository again with the new commit (`commitSha`), after all tests pass.
 
 ## Good to know
 
