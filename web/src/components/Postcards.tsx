@@ -2,7 +2,7 @@ import { ArrowLeft, ArrowRight, Images, Sparkles, Users } from 'lucide-react';
 import type { KeyboardEvent } from 'react';
 import { api, messageOf, type Conversation, type Postcard } from '../api';
 import { asParticipant } from '../pages/people';
-import { Link, missedPath, roomPath } from '../router';
+import { HOME, Link, missedPath, roomPath } from '../router';
 import { Album } from '../scrapbook/Album';
 import { Scrapbook } from '../scrapbook/Scrapbook';
 import { SharedScrapbook } from '../scrapbook/Shared';
@@ -17,7 +17,7 @@ const EVERYONE = 'everyone', ALBUM = 'album';
 export function Postcards({ room, onChanged }: { room: Conversation; onChanged(): Promise<unknown> }) {
   const { found, mine, waits, openEarly, chosen, choose, problem, setProblem, load } = useCards(room);
   const reading = useReading(room);
-  const back = <Link className="btn small" href={roomPath(room.id)}><ArrowLeft size={16} aria-hidden="true" /> Back to the recording</Link>;
+  const back = <Link className="btn small" href={room.me ? roomPath(room.id) : HOME}><ArrowLeft size={16} aria-hidden="true" /> {room.me ? 'Back to the recording' : 'Back to the front page'}</Link>;
   if (!found?.cards.length || waits) {
     return (
       <section className="cards" aria-labelledby="cards-title">
@@ -54,7 +54,7 @@ export function Postcards({ room, onChanged }: { room: Conversation; onChanged()
   };
 
   // On a shared page the question is about the person who is looking, if they have told their story.
-  const whose = personal ? member : mine && room.members.find((m) => m.id === mine.member_id);
+  const whose = personal || !room.me ? member : mine && room.members.find((m) => m.id === mine.member_id);
   const next = (look: string) => cards.length > 1 && whose && (
     <Link className={look} href={missedPath(room.id, whose.id === room.me ? '' : whose.id)}>{whose.id === room.me ? 'Show me what I missed' : `Show me what ${whose.person.name} missed`} <ArrowRight size={18} aria-hidden="true" /></Link>
   );

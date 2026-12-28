@@ -10,6 +10,8 @@ export const NEW = '/new';
 export const NEW_BOARD = '/new/board';
 /** For an owner: who can start conversations. An invitation is /start#<code>. */
 export const STARTERS = '/starters';
+/** A finished conversation that anyone may look at, without a login. */
+export const EXAMPLE = '/example';
 export const roomPath = (id: string) => `/c/${id}`;
 /** Everyone's postcards of one memory conversation, and from there what one person missed. */
 export const postcardsPath = (id: string) => `/c/${id}/postcards`;

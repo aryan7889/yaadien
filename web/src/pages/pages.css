@@ -439,6 +439,12 @@ fieldset + .form-fields { margin-top: 36px; }
 .starters li > span > span { color: var(--ink-2); font-size: var(--size-small); }
 .starters form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
 .starters form .field { flex: 1 1 240px; }
+.starters-example { margin-top: 34px; }
+.starters-example ul { margin: 16px 0 0; }
+.starters-example > p { margin-top: 6px; color: var(--ink-2); text-wrap: pretty; }
+.home-example:empty { display: none; }
+.page[data-night='true'] .page-action .btn.primary { background: var(--ember); }
+.example-note { margin: 0 0 18px; color: var(--ink-2); text-align: center; text-wrap: balance; }
 .starters-made { margin-top: 22px; padding: 18px; border-radius: var(--r-m); background: var(--ember-wash); }
 .starters-made .form-hint { margin-top: 10px; }
 .starters-made > div { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }

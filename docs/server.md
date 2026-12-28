@@ -12,7 +12,8 @@ everything it needs: Python, Node, FFmpeg and the pages. It runs on Railway, in 
 | `START_CODE` | a long secret, at least 20 characters | While the app is empty, only whoever opens `/start#<this code>` becomes the owner. Without it the app refuses to start. It is worth nothing once there is an owner. |
 | `SARVAM_API_KEY` | your key | Enter it yourself on Railway's own page. Without it recordings are kept, but nothing is written down. |
 | `RAILWAY_DEPLOYMENT_DRAINING_SECONDS` | `30` | An update lets uploads finish. Railway's own value is 0, which cuts them off. |
-| `ANYONE_CAN_START` | `yes`, only for a public test | Nobody needs an invitation. Every visitor may use up Sarvam credits, so remove it when the test is over. |
+| `ANYONE_CAN_START` | `yes`, only for a public test | Nobody needs an invitation. Whoever starts like that is a visitor with limits. |
+| `DAILY_RECORDINGS` | a number, 40 without it | How many recordings all visitors can make together in one day. `0` stops them. |
 | Health check | `/api/health` | Railway sees that the app is up and can read its data. |
 | Region | Southeast Asia (Singapore) | The nearest one to India. |
 
@@ -23,6 +24,15 @@ Set these on Railway's settings page. Its settings file (`railway.json`) stops w
 
 The app there stays on one fixed commit, so a push to GitHub changes nothing online. To update it, connect the service to the
 repository again with the new commit (`commitSha`), after all tests pass.
+
+## A public test
+
+- A visitor can make 3 recordings a day of up to 2 minutes each. Live words, questions, new designs, translations and photos have limits
+  too (`server/limits.py`). The owner, invited people and everyone in their conversations have none.
+- Anyone can come back as a new visitor, so only the total of `DAILY_RECORDINGS` really protects the credits. A day starts at midnight UTC,
+  5:30 in the morning in India.
+- The owner can choose one finished memory conversation as the example, on the page "Who can start". Then the front page has a button
+  "Try an example", and `/example` opens it for everyone without a login. Ask everyone in it first: anyone can hear them.
 
 ## Good to know
 

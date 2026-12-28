@@ -36,6 +36,10 @@ export interface Conversation {
   me: string; is_host: boolean;
   /** This person is not logged in. Only the title and their own name are known. */
   locked: boolean; members: Member[]; photos: Photo[];
+  /** The example of a public test: anyone may look at it. For someone who only looks, me is ''. */
+  public: boolean;
+  /** Only in a visitor's conversation: what I may still record today. problem says why nothing is left. */
+  limits: { seconds: number; each: number; left: number; problem: string } | null;
 }
 /** Every moment once, in the order it was told. stories: the members whose story is in it. not_told: whose story does not have this
  *  moment. moments is empty until the stories are compared. */
@@ -88,9 +92,11 @@ export interface BoardLine {
   why: '' | 'unclear' | 'not_here' | 'same_name' | 'not_sorted'; named: string; clip_url: string;
 }
 export interface JoinLink { member_id: string; name: string; url: string }
-/** Who can start conversations, and the invitations that nobody used yet. Only an owner sees it. */
-/** anyone: a public test, where nobody needs an invitation. */
-export interface Starters { people: { id: string; name: string; owner: boolean; conversations: number; since: number }[]; links: { id: string; name: string }[]; anyone: boolean }
+/** Who can start conversations, and the invitations that nobody used yet. Only an owner sees it.
+ * anyone: a public test, where nobody needs an invitation. today: what all its visitors recorded. choices: what can be the example. */
+export interface Starters {
+  today: { recordings: number; of: number }; example: string | null; choices: { id: string; title: string; people: string[] }[];
+  people: { id: string; name: string; owner: boolean; conversations: number; since: number }[]; links: { id: string; name: string }[]; anyone: boolean }
 export interface PersonDraft { name: string; relation?: string; portrait: number; photo?: File }
 
 export class ApiError extends Error {
@@ -174,7 +180,7 @@ async function personForm(p: PersonDraft) {
 }
 
 export const api = {
-  me: () => call<{ person: Person | null; suggested_name: string; work: LoginState; login: LoginState; can_start: boolean; owner: boolean }>('/me'),
+  me: () => call<{ person: Person | null; suggested_name: string; work: LoginState; login: LoginState; can_start: boolean; owner: boolean; visitor: boolean }>('/me'),
   /** code: from an invitation to start conversations. */
   saveMe: async (p: PersonDraft, code = '') => {
     const { method, body } = await personForm(p);
@@ -185,6 +191,9 @@ export const api = {
   inviteStarter: (name: string) => post<{ url: string }>('/starters/links', { name }),
   cancelInvitation: (id: string) => call<{ done: boolean }>(`/starters/links/${id}`, { method: 'DELETE' }),
   stopStarter: (id: string) => call<{ done: boolean }>(`/starters/${id}`, { method: 'DELETE' }),
+  /** The conversation that anyone may look at, if there is one. */
+  example: () => call<{ id: string | null }>('/example'),
+  chooseExample: (id: string | null) => call<{ id: string | null }>('/example', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }) }),
   people: () => call<SavedPerson[]>('/people'),
   addPerson: async (p: PersonDraft) => call<SavedPerson>('/people', await personForm(p)),
   conversations: () => call<Conversation[]>('/conversations'),

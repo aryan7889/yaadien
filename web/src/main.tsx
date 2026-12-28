@@ -3,7 +3,7 @@ import '@fontsource-variable/red-hat-display';
 import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Broken } from './pages/Broken';
-import { BOARDS, CONVERSATION, CONVERSATIONS, NEW, NEW_BOARD, STARTERS, usePath } from './router';
+import { BOARDS, CONVERSATION, CONVERSATIONS, EXAMPLE, NEW, NEW_BOARD, STARTERS, usePath } from './router';
 import './styles/tokens.css';
 import './styles/studio.css';
 import './styles/controls.css';
@@ -15,6 +15,7 @@ const NewPage = lazy(() => import('./pages/NewPage').then((m) => ({ default: m.N
 const StartersPage = lazy(() => import('./pages/StartersPage').then((m) => ({ default: m.StartersPage })));
 const JoinPage = lazy(() => import('./pages/JoinPage').then((m) => ({ default: m.JoinPage })));
 const CardPage = lazy(() => import('./pages/CardPage').then((m) => ({ default: m.CardPage })));
+const ExamplePage = lazy(() => import('./pages/ExamplePage').then((m) => ({ default: m.ExamplePage })));
 const RoomPage = lazy(() => import('./pages/RoomPage').then((m) => ({ default: m.RoomPage })));
 
 function screenFor(path: string) {
@@ -30,6 +31,7 @@ function screenFor(path: string) {
     case CONVERSATION: return <App />;
     case NEW: return <NewPage key="memory" board={false} />;
     case NEW_BOARD: return <NewPage key="board" board />;
+    case EXAMPLE: return <ExamplePage />;
     case STARTERS: return <StartersPage />;
     case BOARDS: return <HomePage key="boards" boards />;
     case CONVERSATIONS: return <HomePage key="conversations" boards={false} />;

@@ -98,6 +98,10 @@ The full spec is `docs/spec.pdf`.
   a `START_CODE`. `server/test_hosting.py` must always pass. Moving the real data online needs the user's clear yes.
 - Who can start conversations is `server/starters.py` and `web/src/pages/StartersPage.tsx`; `server/test_starters.py` must always pass. Starting or adding
   people needs an invitation from the owner, joining never does. The other tests let anyone start (`starters.may_begin` in `test_app.py`).
+- A public test (`ANYONE_CAN_START`) has visitors. What they may use is only in `server/limits.py`; `server/test_limits.py` must always pass. Every new
+  endpoint that asks Sarvam or stores a file must call `spend` there. The total for all visitors is the real protection, because anyone can come back as someone new.
+- The example is `server/example.py` and `ExamplePage.tsx`: one memory conversation of the owner that anyone may look at (`as_viewer` in `app.py`). `as_viewer` is only for
+  looking: never use it in an endpoint that changes something or starts work. A viewer has `me: ''`. Everyone in it must have agreed, and its recording page says so.
 - Work boards add `SendAll.tsx` and `WorkRoom.tsx`. Only the manager (the host) records. A choice only
   plans a line (`private.plan`); Send all must name exactly the lines the manager was shown, or the server refuses. Taking back works at once.
   `as_member` answers 401 when a device that joined before is logged out; everyone else still gets "not found". Every new query over `device_members`
@@ -149,7 +153,7 @@ From the project folder, after `npm run build` in `web/`:
 - `engine/.venv/Scripts/python -m server` runs the app on port 8000, open to phones on the same Wi-Fi. Add `--local`
   for this computer only, or `--tunnel` for an https address through Cloudflare: phones need https to use the
   microphone. The tunnel's address changes each time, so join links must be made again. Set `PUBLIC_URL` when it runs behind another address.
-- `engine/.venv/Scripts/python -m unittest server.test_app server.test_recordings server.test_photos server.test_story server.test_cards server.test_comparison server.test_scrapbook server.test_translation server.test_board server.test_shared server.test_sorting server.test_private server.test_work server.test_day server.test_login server.test_starters server.test_hosting` tests the server.
+- `engine/.venv/Scripts/python -m unittest server.test_app server.test_recordings server.test_photos server.test_story server.test_cards server.test_comparison server.test_scrapbook server.test_translation server.test_board server.test_shared server.test_sorting server.test_private server.test_work server.test_day server.test_login server.test_starters server.test_hosting server.test_limits` tests the server.
 - `npm test` and `npm run typecheck`, in `web/`, check the pages.
 
 To test without touching real data, set `YAADEIN_DATA` to an empty folder first.

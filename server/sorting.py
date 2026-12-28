@@ -12,12 +12,12 @@ import points
 import sorter
 import transcribe
 
-from server import audio, db, private, story
+from server import audio, db, limits, private, story
 
 NOTHING_HEARD = "We could not hear anyone. Check that the microphone is on and close to you, then record again."
 TOO_LONG = "This recording is longer than 2 hours. Record a shorter note."
 NOT_PREPARED = "Your recording is safe, but it could not be sorted."
-FINAL = {NOTHING_HEARD, TOO_LONG}  # trying again with the same recording cannot help
+FINAL = {NOTHING_HEARD, TOO_LONG, limits.TOO_LONG}  # trying again with the same recording cannot help
 
 
 def sort(speaker, people, words):
@@ -122,6 +122,8 @@ def process(recording_id):
             length = story._playable(row)
             if length > story.LONGEST:
                 raise story.Problem(TOO_LONG)
+            if limits.too_long(row["member_id"], length):
+                raise story.Problem(limits.TOO_LONG)
             _make(row, length)
         except points.NoStory:
             raise story.Problem(NOTHING_HEARD) from None

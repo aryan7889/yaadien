@@ -12,7 +12,7 @@ import config
 import points
 import transcribe
 
-from server import audio, cards, comparison, day, db, scrapbook, shared
+from server import audio, cards, comparison, day, db, limits, scrapbook, shared
 
 LONGEST = 2 * 3600   # Sarvam's limit for one file
 SILENCE = -50        # dB; not even whispering is quieter than this
@@ -22,7 +22,7 @@ UNREADABLE = "We could not read this recording."
 NOTHING_HEARD = "We could not hear a story. Check that the microphone is on and close to you, then record again."
 TOO_LONG = "This recording is longer than 2 hours. Record a shorter story."
 NOT_PREPARED = "Your recording is safe, but its points could not be prepared."
-FINAL = {NOTHING_HEARD, TOO_LONG}  # trying again with the same recording cannot help
+FINAL = {NOTHING_HEARD, TOO_LONG, limits.TOO_LONG}  # trying again with the same recording cannot help
 
 
 class Problem(Exception):
@@ -149,6 +149,8 @@ def process(recording_id):
             length = _playable(row)
             if length > LONGEST:
                 raise Problem(TOO_LONG)
+            if limits.too_long(row["member_id"], length):
+                raise Problem(limits.TOO_LONG)
             _finish(row, *_points(row, length))
         except points.NoStory:
             raise Problem(NOTHING_HEARD) from None

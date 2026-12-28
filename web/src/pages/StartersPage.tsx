@@ -13,6 +13,7 @@ export function StartersPage() {
   const [name, setName] = useState('');
   const [made, setMade] = useState<{ name: string; url: string }>();
   const [copied, setCopied] = useState(false);
+  const [showing, setShowing] = useState<Starters['choices'][number]>();
   const [stopping, setStopping] = useState<Starters['people'][number]>();
   const [busy, setBusy] = useState(false);
   const box = useRef<HTMLInputElement>(null);
@@ -45,7 +46,7 @@ export function StartersPage() {
         <div className="form-panel starters">
           <h2>Who can start conversations</h2>
           <p>{data.anyone
-            ? 'Right now anyone who opens this app can start a conversation or board, and each one uses your Sarvam credits. Here is who has started so far.'
+            ? `Right now anyone who opens this app can start a conversation or board. Visitors made ${data.today.recordings} of the ${data.today.of} recordings they can make together today. You and the people you invite have no limit.`
             : 'Everyone with a private link can join and record. Only the people here can start a new conversation or board, because each one uses your Sarvam credits.'}</p>
           <ul>
             {data.people.map((p) => (
@@ -75,9 +76,35 @@ export function StartersPage() {
               </div>
             </div>
           )}
+          <section className="starters-example" aria-labelledby="example-title">
+            <h3 id="example-title">The example for visitors</h3>
+            <p>Anyone can open it from the front page and hear it, without a login and without using credits.</p>
+            {data.choices.length ? (
+              <ul>
+                {data.choices.map((c) => (
+                  <li key={c.id}>
+                    <span><strong>{c.title}</strong><span>{c.id === data.example ? 'Everyone can see this now' : c.people.join(', ')}</span></span>
+                    {c.id === data.example
+                      ? <button type="button" className="btn small" disabled={busy} aria-label={`Stop showing ${c.title}`} onClick={() => void run(() => api.chooseExample(null))}>Stop showing</button>
+                      : <button type="button" className="btn small" disabled={busy} aria-label={`Show ${c.title} to everyone`} onClick={() => setShowing(c)}>Show to everyone</button>}
+                  </li>
+                ))}
+              </ul>
+            ) : <p>You need a memory conversation of your own with at least two finished stories.</p>}
+          </section>
           {problem !== null && <p className="form-problem" role="alert">{messageOf(problem)}</p>}
         </div>
       </main>
+      {showing && (
+        <Modal label={`Show ${showing.title} to everyone?`} className="narrow" onClose={() => setShowing(undefined)}>
+          <h2>Show “{showing.title}” to everyone?</h2>
+          <p>Anyone on the internet can then hear every recording in it, and see its names, faces, photos and postcards, also what is added later. Do this only if {showing.people.join(', ')} have all agreed.</p>
+          <div className="modal-actions">
+            <button type="button" className="btn" onClick={() => setShowing(undefined)}>Keep it private</button>
+            <button type="button" className="btn primary" onClick={() => { const { id } = showing; setShowing(undefined); void run(() => api.chooseExample(id)); }}>Show to everyone</button>
+          </div>
+        </Modal>
+      )}
       {stopping && (
         <Modal label={`Stop ${stopping.name}?`} className="narrow" onClose={() => setStopping(undefined)}>
           <h2>Stop {stopping.name}?</h2>

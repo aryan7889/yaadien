@@ -30,11 +30,11 @@ def folder():
     return db.DATA / "recordings"
 
 
-def store(upload):
+def store(upload, largest=MAX_BYTES):
     """Save an upload as it is. Returns its file name, or None if it is not audio or too large."""
     kind = kind_of(upload.file.read(16))
     upload.file.seek(0, 2)
-    if not kind or upload.file.tell() > MAX_BYTES:
+    if not kind or upload.file.tell() > largest:
         return None
     upload.file.seek(0)
     name = f"{uuid.uuid4().hex}.{kind[1]}"

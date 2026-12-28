@@ -4,6 +4,7 @@ import { api, messageOf, type Conversation, type Member, type Place } from '../a
 import { AudioPlayer } from '../components/AudioPlayer';
 import { ConversationControls } from '../components/ConversationControls';
 import { Modal } from '../components/Modal';
+import { ExampleLink } from '../components/StartLink';
 import { isClear, NOBODY_YET, WhoCanHear } from '../components/WhoCanHear';
 import { STORY_LANGUAGES } from '../data/languages';
 import { drafts } from '../engine/drafts';
@@ -27,6 +28,7 @@ const PROBLEMS: Record<string, string> = {
 };
 const NO_WORDS = 'Live words are not available right now. Your recording is not affected, so keep talking.';
 const CUT_OFF = 'Your phone stopped the microphone. Everything you said until then is kept below.';
+const TIME_UP = 'You reached the longest time for one recording. Everything you said until then is kept below.';
 const FOUND = 'This recording was not saved last time. It was kept on this device, so you can still save it.';
 const TEXT = {
   start: 'Start recording', again: 'Record again', endTitle: 'Finish your story?',
@@ -113,6 +115,13 @@ export function StoryRoom({ room, me, onChanged, children }: Props) {
     setDraft({ blob, url: URL.createObjectURL(blob), uploaded: false });
   };
   cutOff.current = () => void end(CUT_OFF);
+  const longest = room.limits?.seconds, timeUp = useRef(() => {});
+  timeUp.current = () => void end(TIME_UP);
+  useEffect(() => {
+    if (!longest || state.status !== 'live') return;
+    const timer = setInterval(() => { if (getElapsed() >= longest * 1000) { clearInterval(timer); timeUp.current(); } }, 250);
+    return () => clearInterval(timer);
+  }, [longest, state.status, getElapsed]);
   const reset = () => { void drafts.clear(me.id); setDraft(null); setHears(NOBODY_YET); setProblem(''); actions.reset(); };
   const upload = (file: File | undefined) => {
     if (!file) return;
@@ -145,13 +154,17 @@ export function StoryRoom({ room, me, onChanged, children }: Props) {
       <AudioPlayer src={draft.url} label="Your recording" />
       {day && <WhoCanHear people={room.members.filter((m) => m.id !== me.id)} value={hears} onChange={setHears} />}
       <div className="story-actions">
-        <button type="button" className="btn primary" disabled={busy || (day && !isClear(hears))} onClick={() => void save()}>{busy ? 'Saving' : problem && problem !== CUT_OFF && problem !== FOUND ? 'Try again' : board ? 'Sort my note' : 'Save my story'}</button>
+        <button type="button" className="btn primary" disabled={busy || (day && !isClear(hears))} onClick={() => void save()}>{busy ? 'Saving' : problem && ![CUT_OFF, FOUND, TIME_UP].includes(problem) ? 'Try again' : board ? 'Sort my note' : 'Save my story'}</button>
         <button type="button" className="btn" disabled={busy} onClick={() => (draft.uploaded ? reset() : setDiscarding('draft'))}>{draft.uploaded ? 'Choose another' : 'Record again'}</button>
       </div>
       <p>{recording ? 'Saving replaces the story you saved before.' : day ? (isClear(hears) ? 'You can change this later.' : 'Choose at least one person, or everyone.') : NOTICE(room.type)}</p>
     </section>
   );
-  const picker = (
+  const { limits } = room;
+  const share = limits && (limits.problem
+    ? <><p className="story-hint">{limits.problem}</p><p><ExampleLink className="btn small" /></p></>
+    : <p className="story-hint">This is a public test. A recording can be {limits.seconds / 60} minutes long, and you have {limits.left} of {limits.each} left today.</p>);
+  const picker = !limits?.problem && (
     <label className="btn small story-file"><FileAudio size={16} aria-hidden="true" /> Upload an audio file
       <input type="file" accept="audio/*,.m4a,.mp3,.wav,.ogg,.opus,.amr,.webm" className="sr-only" onChange={(e) => { upload(e.target.files?.[0]); e.target.value = ''; }} />
     </label>
@@ -160,6 +173,8 @@ export function StoryRoom({ room, me, onChanged, children }: Props) {
     <div className="welcome">
           {board && <CardInbox boardId={room.id} onlyNew />}
       {!review && <h2>{room.question || room.title}</h2>}
+      {!review && share}
+      {!review && room.public && <p className="story-hint">This conversation is the public example: everyone who visits the app can see and hear it.</p>}
       {review || (recording ? (
         <section className="story-card" aria-label="Your saved story">
           <h3>{{ processing: 'Finding the points in your story', ready: 'Your postcard is ready', saved: 'Your story is saved', failed: 'Your story is not ready' }[recording.status]}</h3>
@@ -201,7 +216,7 @@ export function StoryRoom({ room, me, onChanged, children }: Props) {
       <div className="deck" data-solo={!room.is_host}>
         {!draft && (
           <ConversationControls
-            text={board ? NOTE_TEXT : day ? DAY_TEXT : recording ? { ...TEXT, start: 'Record again' } : TEXT} busy={busy} status={state.status} muted={state.muted} getElapsed={getElapsed}
+            text={board ? NOTE_TEXT : day ? DAY_TEXT : recording ? { ...TEXT, start: 'Record again' } : TEXT} busy={busy || !!(limits?.problem && !live)} status={state.status} muted={state.muted} getElapsed={getElapsed}
             onStart={() => void start()} onPause={actions.pause} onResume={actions.resume} onToggleMute={actions.toggleMute} onEnd={() => void end()}
             onReset={reset}
           />

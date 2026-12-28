@@ -1,7 +1,7 @@
 """Who can start conversations. Everyone with a join link can join, but each new conversation may use Sarvam credits, so starting one
 needs an invitation from an owner of the app. The first person of an empty app becomes its owner. On a server that strangers can reach,
 START_CODE is set, and only whoever opens /start#<that code> can be the first. With ANYONE_CAN_START=yes nobody else needs an invitation:
-for a public test, where every visitor may use up Sarvam credits."""
+for a public test. Whoever starts like that is a visitor, and server/limits.py limits what visitors use."""
 import hashlib
 import hmac
 import os
@@ -46,17 +46,22 @@ def open_door(con):
 
 
 def may_begin(con, code, stopped=False):
-    """stopped: the owner stopped this person, so only an invitation lets them start again. "" for no, else what this person becomes: "owner" or "starter". It uses the invitation up."""
+    """stopped: the owner stopped this person, so only an invitation lets them start again. "" for no, else what this person becomes: "owner", "starter" (invited)
+    or "visitor". It uses the invitation up."""
     if nobody_yet(con):
         wanted = os.environ.get("START_CODE", "")
         return "owner" if hmac.compare_digest(code.encode() if wanted else b"", wanted.encode()) else ""
     used = con.execute("DELETE FROM start_links WHERE token_hash = ? AND made_at > ?", (_hash(code), time.time() - LASTS)).rowcount
-    return "starter" if used or anyone() and not stopped else ""
+    return "starter" if used else "visitor" if anyone() and not stopped else ""
 
 
 def add(con, person_id, role):
     con.execute("INSERT INTO starters (person_id, owner) VALUES (?, ?) ON CONFLICT DO UPDATE SET owner = MAX(owner, excluded.owner)",
                 (person_id, int(role == "owner")))
+    if role == "visitor":
+        con.execute("INSERT OR IGNORE INTO visitors VALUES (?)", (person_id,))
+    else:
+        con.execute("DELETE FROM visitors WHERE person_id = ?", (person_id,))
 
 
 def invite(con, name):

@@ -9,7 +9,8 @@ import { Modal } from '../components/Modal';
 import { ParticipantCard } from '../components/ParticipantCard';
 import { Portrait } from '../components/Portrait';
 import { Postcards } from '../components/Postcards';
-import { BOARDS, Link, postcardsPath } from '../router';
+import { StartLink } from '../components/StartLink';
+import { BOARDS, Link, navigate, postcardsPath } from '../router';
 import { BoardNotes } from './BoardNotes';
 import { CardInbox } from './CardInbox';
 import { DayCard, Days } from './DayStories';
@@ -51,6 +52,7 @@ export function RoomPage({ id, view, which }: Props) {
   }
   if (!room) return problem ? <Message title="The conversation could not be loaded"><p>{messageOf(problem)}</p></Message> : <Page><main /></Page>;
 
+  if (!room.me) return <Example room={room} view={view} which={which} onChanged={load} />;
   const me = room.members.find((m) => m.id === room.me)!;
   if (room.type === 'work' && !room.is_host) return <WorkRoom room={room} />;
   if (view === 'day' && which && room.type === 'day') {
@@ -108,6 +110,19 @@ export function RoomPage({ id, view, which }: Props) {
       </div>
       {adding && <AddToRoom room={room} onClose={() => setAdding(false)} onAdded={() => { setAdding(false); void load(); }} />}
     </div>
+  );
+}
+
+/** What someone sees who only looks at the example: the same pages, without a room. */
+function Example({ room, view, which, onChanged }: { room: Conversation; view?: string; which?: string; onChanged(): Promise<unknown> }) {
+  useEffect(() => { if (view !== 'postcards' && view !== 'missed') navigate(postcardsPath(room.id), true); }, [view, room.id]);
+  return (
+    <Page title={room.title} action={<StartLink plain />}>
+      <main className="cards-page">
+        <p className="example-note">This is an example, and you can only look at it. Every voice is a real recording.</p>
+        {view === 'missed' ? <Missed room={room} of={which} /> : <Postcards room={room} onChanged={onChanged} />}
+      </main>
+    </Page>
   );
 }
 

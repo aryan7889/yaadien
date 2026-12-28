@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, messageOf, type Conversation, type Person } from '../api';
 import { LogOut } from '../components/LogOut';
 import { Portrait } from '../components/Portrait';
-import { StartLink } from '../components/StartLink';
+import { ExampleLink, StartLink } from '../components/StartLink';
 import { PixelScene } from '../pixel/PixelScene';
 import { BOARDS, CONVERSATIONS, Link, NEW_BOARD, roomPath, STARTERS } from '../router';
 import { CardInbox } from './CardInbox';
@@ -47,6 +47,7 @@ export function HomePage({ boards }: { boards: boolean }) {
               : <><StartLink /><Link className="btn" href={BOARDS}><LayoutGrid size={18} aria-hidden="true" /> Boards</Link>{data.owner && <Link className="btn" href={STARTERS}><UserPlus size={18} aria-hidden="true" /> Who can start</Link>}</>}
           </div>
           <CardInbox onlyNew={!boards} />
+          {!list.length && !boards && <p className="home-example"><ExampleLink className="btn small" /></p>}
           {!list.length && (
             <p className="home-empty">{boards ? 'No boards yet. On a board, one person speaks about many people, and each person privately gets only their own part.' : 'No conversations yet. Start one and invite the people who were there.'}</p>
           )}

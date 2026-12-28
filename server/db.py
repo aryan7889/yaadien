@@ -49,6 +49,11 @@ CREATE TABLE IF NOT EXISTS logins_open (
 -- Who can start conversations, and the invitations that nobody used yet. See server/starters.py.
 CREATE TABLE IF NOT EXISTS starters (person_id TEXT PRIMARY KEY REFERENCES people(id), owner INTEGER NOT NULL DEFAULT 0);
 CREATE TABLE IF NOT EXISTS start_links (id TEXT PRIMARY KEY, token_hash TEXT NOT NULL UNIQUE, name TEXT NOT NULL, made_at REAL NOT NULL);
+-- Who started without an invitation, in a public test, and what they used today. See server/limits.py.
+CREATE TABLE IF NOT EXISTS visitors (person_id TEXT PRIMARY KEY REFERENCES people(id));
+CREATE TABLE IF NOT EXISTS spent (day TEXT NOT NULL, person_id TEXT NOT NULL, kind TEXT NOT NULL, amount REAL NOT NULL, PRIMARY KEY (day, person_id, kind));
+-- At most one: the conversation that anyone may look at. See server/example.py.
+CREATE TABLE IF NOT EXISTS example (conversation_id TEXT PRIMARY KEY REFERENCES conversations(id) ON DELETE CASCADE);
 CREATE TABLE IF NOT EXISTS login_resets (person_id TEXT PRIMARY KEY REFERENCES people(id));
 
 -- status: processing, ready or failed; "saved" is a story kept before the app could find points. title names the

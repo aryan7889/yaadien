@@ -1,7 +1,7 @@
 import { AudioLines, Heart, Images, Lightbulb, Mail, MessagesSquare } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { Portrait } from '../components/Portrait';
-import { StartLink } from '../components/StartLink';
+import { ExampleLink, StartLink } from '../components/StartLink';
 import houseboat from '../data/media/houseboat.svg';
 import { along, below, FRAME, growth, LABELS, RISE, TOTAL } from './crowd/choreography';
 import type { CrowdScene } from './crowd/createCrowdScene';
@@ -78,7 +78,7 @@ export function CrowdHero() {
         </div>
         <h1 id="lp-title">Every conversation <br />deserves to be remembered</h1>
         <p>Bring people together, share perspectives, and turn meaningful conversations into memories worth keeping.</p>
-        <StartLink />
+        <div className="lp-start"><StartLink /><ExampleLink /></div>
       </div>
       <canvas ref={canvasRef} className="lp-crowd" role="img" aria-label="A cheerful group of eighteen people and a dog, waving with their arms in the air" />
       <ul className="lp-labels" ref={labelsRef}>

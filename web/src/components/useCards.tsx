@@ -24,7 +24,7 @@ export function useCards(room: Conversation) {
   useEffect(() => { void load(); }, [room, load]);
   const mine = found?.cards.find((c) => c.member_id === room.me);
   return {
-    found, mine, chosen, problem, setProblem, load, waits: !!found?.cards.length && !mine && !early,
+    found, mine, chosen, problem, setProblem, load, waits: !!found?.cards.length && !!room.me && !mine && !early,
     choose: (id: string) => { placeOf(room.id).chosen = id; setChosen(id); },
     openEarly: () => { placeOf(room.id).early = true; setEarly(true); },
   };

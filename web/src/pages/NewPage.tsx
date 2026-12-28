@@ -27,13 +27,13 @@ export function NewPage({ board, code = '' }: { board: boolean; code?: string })
 
   const load = () => {
     setProblem('');
-    api.me().then(async ({ person, suggested_name, work, login, can_start }) => {
-      // Someone who can already start conversations needs no invitation, and it stays unused.
-      if (can_start && code) { navigate(NEW, true); return; }
+    api.me().then(async ({ person, suggested_name, work, login, can_start, visitor }) => {
+      // Someone who can already start conversations needs no invitation, and it stays unused. It frees a visitor from the limits.
+      if (can_start && code && !visitor) { navigate(NEW, true); return; }
       setInvited(can_start || !!code);
       setLogins({ work, login });
       if (person && can_start) setPeople(await api.people());
-      setKnown(!!person && can_start);
+      setKnown(!!person && can_start && !code);
       setMyName(person?.name ?? suggested_name);
       setReady(true);
     }).catch((e: unknown) => setProblem(messageOf(e)));

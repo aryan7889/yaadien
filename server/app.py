@@ -17,7 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from server import audio, board, cards, comparison, day, db, hosting, live, login, photos, private, shared, sorting, starters, story, translation
+from server import audio, board, cards, comparison, day, db, example, hosting, limits, live, login, photos, private, shared, sorting, starters, story, translation
 
 COOKIE = "yaadein_device"
 YEAR = 365 * 24 * 3600
@@ -121,6 +121,17 @@ def as_member(con, device, conversation_id):
     return row
 
 
+def as_viewer(con, device, conversation_id):
+    """Only for looking, never for changing or for starting work: like as_member, and for the example also anyone else. me is "" then."""
+    try:
+        return as_member(con, device, conversation_id)
+    except HTTPException:
+        row = example.shown(con, conversation_id)
+        if not row:
+            raise
+        return {**dict(row), "me": "", "my_person": None}
+
+
 def is_host(conversation):
     """Never through another person who used this device."""
     return conversation["my_person"] == conversation["host_id"]
@@ -131,6 +142,23 @@ def as_host(con, device, conversation_id):
     if not is_host(conversation):
         raise not_found()
     return conversation
+
+
+def spend(member_id, kind):
+    """Refuses what a visitor of a public test has no share left for. Never call it while writing to the database."""
+    reached = limits.spend(member_id, kind)
+    if reached:
+        raise HTTPException(429, limits.PROBLEMS[reached])
+
+
+def keep_file(member_id, file):
+    """Stores an uploaded recording. Returns its file name."""
+    spend(member_id, "recording")
+    original = audio.store(file, limits.largest(member_id, audio.MAX_BYTES))
+    if not original:
+        limits.give_back(member_id, "recording")
+        raise HTTPException(422, "This file is not a recording we can read, or it is too large.")
+    return original
 
 
 # ---------- people ----------
@@ -156,10 +184,10 @@ def save_photo(photo):
 def get_me(device: Device):
     if not device:
         with db.connect() as con:
-            return {"person": None, "suggested_name": "", "work": "new", "login": "new", "can_start": starters.open_door(con), "owner": False}
+            return {"person": None, "suggested_name": "", "work": "new", "login": "new", "can_start": starters.open_door(con), "owner": False, "visitor": False}
     with db.connect() as con:
         can_start = starters.can_start(con, device["person_id"]) or not device["person_id"] and starters.open_door(con)
-        owner = starters.is_owner(con, device)
+        owner, visitor = starters.is_owner(con, device), limits.is_visitor(con, device["person_id"])
         person = con.execute("SELECT * FROM people WHERE id = ?", (device["person_id"],)).fetchone()
         joined_as = con.execute(
             """SELECT p.name FROM device_members d JOIN members m ON m.id = d.member_id
@@ -167,17 +195,18 @@ def get_me(device: Device):
             (device["id"],)).fetchone()
         work, other = (login.needs(con, device, person["id"], kind) if person else "new" for kind in ("work", "memory"))
     return {"person": person_json(person) if person else None, "suggested_name": joined_as["name"] if joined_as else "", "work": work, "login": other,
-            "can_start": can_start, "owner": owner}
+            "can_start": can_start, "owner": owner, "visitor": visitor}
 
 
 @app.post("/api/me")
 def set_me(request: Request, response: Response, device: Device, name: Annotated[Name, Form()],
            portrait: Portrait = 0, photo: Annotated[UploadFile | None, File()] = None, code: Annotated[str, Form(max_length=200)] = ""):
-    """code: from an invitation. Only someone new needs it, or someone who was stopped."""
+    """code: from an invitation. Only someone new needs it, someone who was stopped, or a visitor who gets rid of the limits."""
     with db.connect() as con:
         person_id = device["person_id"] if device else None
-        role = "" if person_id and starters.can_start(con, person_id) else starters.may_begin(con, code, stopped=bool(person_id))
-        if not role and not (person_id and starters.can_start(con, person_id)):
+        can = bool(person_id) and starters.can_start(con, person_id)
+        role = "" if can and not (code and limits.is_visitor(con, person_id)) else starters.may_begin(con, code, stopped=bool(person_id))
+        if not role and not can:
             raise needs_invitation()
         avatar = save_photo(photo)
         device_id = ensure_device(con, device, request, response)
@@ -207,12 +236,13 @@ def as_owner(device: Device):
 
 
 @app.get("/api/starters", dependencies=[Depends(as_owner)])
-def list_starters():
+def list_starters(device: Device):
     with db.connect() as con:
         rows = con.execute("""SELECT p.*, s.owner, (SELECT count(*) FROM conversations WHERE host_id = p.id) AS conversations
                               FROM starters s JOIN people p ON p.id = s.person_id ORDER BY s.owner DESC, p.created_at""").fetchall()
         return {"people": [{"id": p["id"], "name": p["name"], "owner": bool(p["owner"]), "conversations": p["conversations"], "since": p["created_at"]}
-                           for p in rows], "links": starters.waiting(con), "anyone": starters.anyone()}
+                           for p in rows], "links": starters.waiting(con), "anyone": starters.anyone(), "today": limits.today(con),
+                "example": (example.shown(con) or {"id": None})["id"], "choices": example.choices(con, device["person_id"])}
 
 
 @app.post("/api/starters/links", dependencies=[Depends(as_owner)])
@@ -235,6 +265,29 @@ def stop_starter(person_id: str):
         if not starters.stop(con, person_id):
             raise not_found()
     return {"done": True}
+
+
+# ---------- the example that anyone may look at ----------
+
+class Example(BaseModel):
+    id: str | None
+
+
+@app.get("/api/example")
+def get_example():
+    with db.connect() as con:
+        row = example.shown(con)
+    return {"id": row["id"] if row else None}
+
+
+@app.put("/api/example", dependencies=[Depends(as_owner)])
+def choose_example(body: Example, device: Device):
+    """The page asks first, because then everyone on the internet can hear the people in it."""
+    with db.connect() as con:
+        if body.id is not None and body.id not in {c["id"] for c in example.choices(con, device["person_id"])}:
+            raise not_found()
+        example.choose(con, body.id)
+    return {"id": body.id}
 
 
 @app.get("/api/people")
@@ -260,17 +313,18 @@ def add_person(device: Device, name: Annotated[Name, Form()], relation: Annotate
 
 @app.get("/api/people/{person_id}/photo")
 def get_photo(person_id: str, device: Device):
-    """Only for whoever saved this person and for people in a conversation with them."""
-    if not device:
-        raise not_found()
+    """Only for whoever saved this person and for people in a conversation with them. In the example, for anyone."""
     with db.connect() as con:
+        public = example.has(con, person_id)
+        if not device and not public:
+            raise not_found()
         row = con.execute(
             f"""SELECT avatar_path FROM people p WHERE p.id = :person AND avatar_path IS NOT NULL AND (
-                 p.created_by = :me OR EXISTS (
+                 :public OR p.created_by = :me OR EXISTS (
                    SELECT 1 FROM members theirs JOIN members mine ON mine.conversation_id = theirs.conversation_id
                    JOIN device_members d ON d.member_id = mine.id JOIN conversations c ON c.id = mine.conversation_id
                    WHERE theirs.person_id = p.id AND d.device_id = :device AND {login.OPEN.replace('m.person_id', 'mine.person_id')}))""",
-            {"person": person_id, "me": device["person_id"], "device": device["id"]}).fetchone()
+            {"person": person_id, "public": public, "me": device and device["person_id"], "device": device and device["id"]}).fetchone()
     if not row:
         raise not_found()
     return FileResponse(db.DATA / "avatars" / row["avatar_path"], media_type="image/jpeg",
@@ -352,7 +406,7 @@ def conversation_json(con, c):
         "id": c["id"], "type": c["type"], "title": c["title"], "question": c["question"],
         "status": {"comparing": "processing", "ready": "ready"}.get(compared, c["status"]), "comparison": compared,
         "created_at": c["created_at"], "me": c["me"], "is_host": is_host(c),
-        "locked": False,
+        "locked": False, "public": c["type"] == "memory" and example.shown(con, c["id"]) is not None, "limits": limits.left(con, c["me"]),
         "members": [{"id": m["member_id"], "person": person_json(m), "joined": m["joined_at"] is not None,
                      "status": "not_recorded" if not open_to_all
                      else "recording" if live.is_recording(m["member_id"]) else m["recording_status"] or "not_recorded",
@@ -369,7 +423,7 @@ def locked_json(con, c):
     """A work board in the list of someone who is not logged in: its title and their own name, so they can find it again."""
     me = con.execute("SELECT * FROM people WHERE id = ?", (c["my_person"],)).fetchone()
     return {"id": c["id"], "type": c["type"], "title": c["title"], "question": "", "status": c["status"], "comparison": "none",
-            "created_at": c["created_at"], "me": c["me"], "is_host": False, "locked": True, "photos": [],
+            "created_at": c["created_at"], "me": c["me"], "is_host": False, "locked": True, "public": False, "limits": None, "photos": [],
             "members": [{"id": c["me"], "person": {**person_json(me), "photo_url": None}, "joined": True, "status": "not_recorded", "recording": None}]}
 
 
@@ -412,7 +466,7 @@ def create_conversation(body: NewConversation, request: Request, device: Device)
 @app.get("/api/conversations/{conversation_id}")
 def get_conversation(conversation_id: str, device: Device):
     with db.connect() as con:
-        return conversation_json(con, as_member(con, device, conversation_id))
+        return conversation_json(con, as_viewer(con, device, conversation_id))
 
 
 @app.post("/api/conversations/{conversation_id}/members")
@@ -552,9 +606,9 @@ class Correction(BaseModel):
     text: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
 
 
-def as_storyteller(con, device, conversation_id):
-    """Like as_member, but never for a board: its notes are private and get their own endpoints."""
-    conversation = as_member(con, device, conversation_id)
+def as_storyteller(con, device, conversation_id, look=False):
+    """Like as_member, but never for a board: its notes are private and get their own endpoints. look: see as_viewer."""
+    conversation = (as_viewer if look else as_member)(con, device, conversation_id)
     if conversation["type"] != "memory":
         raise not_found()
     return conversation
@@ -566,7 +620,7 @@ def recording_for(con, device, recording_id, own):
                          WHERE r.id = ?""", (recording_id,)).fetchone()
     if not row:
         raise not_found()
-    conversation = as_storyteller(con, device, row["conversation_id"])
+    conversation = as_storyteller(con, device, row["conversation_id"], look=not own)
     if own and conversation["me"] != row["member_id"]:
         raise not_found()
     return row
@@ -598,6 +652,9 @@ async def hear(request, member_id, language, state):
             raise HTTPException(413, "Too much sound at once.")
     if state == "paused":
         live.rest(member_id)
+    if state == "on" and pcm and limits.spend(member_id, "live", len(pcm) / 32_000):  # the recording itself goes on
+        live.rest(member_id)
+        return {**live.hear(member_id, language, b"", False), "available": False}
     return live.hear(member_id, language, pcm[:len(pcm) // 2 * 2] if state == "on" else b"", state == "end")
 
 
@@ -609,15 +666,15 @@ class Said(BaseModel):
 @app.post("/api/conversations/{conversation_id}/question")
 def saathis_question(member_id: Annotated[str, Depends(storyteller)], body: Said):
     """One question about what this person just said, or none. It gets nothing but their own words and keeps nothing."""
+    if limits.spend(member_id, "question"):
+        return {"question": None}
     return {"question": live.question(member_id, body.said, body.asked)}
 
 
 @app.post("/api/conversations/{conversation_id}/recordings")
 def save_recording(conversation_id: str, jobs: BackgroundTasks, member_id: Annotated[str, Depends(storyteller)],
                    language: Annotated[str, Depends(known_language)], file: Annotated[UploadFile, File()]):
-    original = audio.store(file)
-    if not original:
-        raise HTTPException(422, "This file is not a recording we can read, or it is larger than 95 MB.")
+    original = keep_file(member_id, file)
     with db.connect() as con:
         recording_id = audio.add(con, member_id, original, language)
     jobs.add_task(story.process, recording_id)
@@ -627,7 +684,9 @@ def save_recording(conversation_id: str, jobs: BackgroundTasks, member_id: Annot
 @app.post("/api/recordings/{recording_id}/retry")
 def retry_recording(recording_id: str, jobs: BackgroundTasks, device: Device):
     with db.connect() as con:
-        recording_for(con, device, recording_id, own=True)
+        member_id = recording_for(con, device, recording_id, own=True)["member_id"]
+    spend(member_id, "extra")
+    with db.connect() as con:
         if con.execute("UPDATE recordings SET status = 'processing', error = NULL WHERE id = ? "
                        "AND (status IN ('failed', 'saved') OR status = 'ready' AND edited)",
                        (recording_id,)).rowcount:
@@ -744,9 +803,7 @@ def get_notes(member_id: Annotated[str, Depends(board_speaker)]):
 def save_note(jobs: BackgroundTasks, member_id: Annotated[str, Depends(board_speaker)],
               language: Annotated[str, Depends(known_language)], file: Annotated[UploadFile, File()]):
     """A new note. The ones before it stay."""
-    original = audio.store(file)
-    if not original:
-        raise HTTPException(422, "This file is not a recording we can read, or it is larger than 95 MB.")
+    original = keep_file(member_id, file)
     with db.connect() as con:
         recording_id = audio.add(con, member_id, original, language)
     jobs.add_task(sorting.process, recording_id)
@@ -773,7 +830,9 @@ def play_note(recording_id: str, device: Device):
 @app.post("/api/notes/{recording_id}/retry")
 def retry_note(recording_id: str, jobs: BackgroundTasks, device: Device):
     with db.connect() as con:
-        note_for(con, device, recording_id)
+        member_id = note_for(con, device, recording_id)["member_id"]
+    spend(member_id, "extra")
+    with db.connect() as con:
         if con.execute("UPDATE recordings SET status = 'processing', error = NULL WHERE id = ? AND status = 'failed'",
                        (recording_id,)).rowcount:
             jobs.add_task(sorting.process, recording_id)
@@ -807,7 +866,8 @@ def move_line(line_id: str, body: Receivers, jobs: BackgroundTasks, device: Devi
             private.plan(con, line, body.people)
         else:
             private.give(con, line, body.people, everyone)
-    jobs.add_task(private.design, note["id"])
+    if not limits.spend(note["member_id"], "extra"):  # a card works without a picture
+        jobs.add_task(private.design, note["id"])
     return {"id": line_id}
 
 
@@ -825,7 +885,8 @@ def send_note(recording_id: str, jobs: BackgroundTasks, device: Device, body: Ch
                                        or {p: set(ids) for p, ids in body.cards.items()} != private.waiting(con, recording_id)):
             raise HTTPException(409, "The cards have changed since you checked them. Check them again.")
         private.send(con, recording_id, sorting.receivers(con, note["conversation_id"], note["person_id"]))
-    jobs.add_task(private.design, recording_id)
+    if not limits.spend(note["member_id"], "extra"):
+        jobs.add_task(private.design, recording_id)
     return {"id": recording_id}
 
 
@@ -893,9 +954,7 @@ def save_day_story(conversation_id: str, jobs: BackgroundTasks, member_id: Annot
     """A new story. The ones before it stay. It is saved together with who can hear it, never without."""
     with db.connect() as con:
         chosen_listeners(con, conversation_id, member_id, everyone, listeners)
-    original = audio.store(file)
-    if not original:
-        raise HTTPException(422, "This file is not a recording we can read, or it is larger than 95 MB.")
+    original = keep_file(member_id, file)
     with db.connect() as con:
         recording_id = audio.add(con, member_id, original, language)
         day.open_to(con, recording_id, everyone, listeners)
@@ -921,7 +980,9 @@ def change_listeners(recording_id: str, body: Listeners, device: Device):
 @app.post("/api/day-stories/{recording_id}/retry")
 def retry_day_story(recording_id: str, jobs: BackgroundTasks, device: Device):
     with db.connect() as con:
-        day_story_for(con, device, recording_id, own=True)
+        member_id = day_story_for(con, device, recording_id, own=True)["member_id"]
+    spend(member_id, "extra")
+    with db.connect() as con:
         if con.execute("UPDATE recordings SET status = 'processing', error = NULL WHERE id = ? AND status = 'failed'",
                        (recording_id,)).rowcount:
             jobs.add_task(story.process, recording_id)
@@ -991,7 +1052,7 @@ def share_card(card_id: str, request: Request, device: Device):
 def get_postcards(conversation_id: str, device: Device):
     """Everyone's personal postcard. All members can see all of them."""
     with db.connect() as con:
-        as_storyteller(con, device, conversation_id)
+        as_storyteller(con, device, conversation_id, look=True)
         return cards.personal(con, conversation_id)
 
 
@@ -999,10 +1060,12 @@ def get_postcards(conversation_id: str, device: Device):
 def get_words(conversation_id: str, language: str, jobs: BackgroundTasks, device: Device):
     """The words of the postcards and the comparison in another language: {original: translation}. Asking starts the work."""
     with db.connect() as con:
-        as_storyteller(con, device, conversation_id)
+        me = as_storyteller(con, device, conversation_id, look=True)["me"]
         if language not in translation.LANGUAGES:
             raise HTTPException(422, "This language is not supported.")
         found, start = translation.words(con, conversation_id, language)
+    if start and (not me or limits.spend(me, "extra")):  # no new work for people who only look, or beyond a visitor's share
+        return {**found, "state": "failed"}
     if start:
         jobs.add_task(translation.run, conversation_id, language)
     return found
@@ -1019,6 +1082,9 @@ def remake(design_id: str, jobs: BackgroundTasks, device: Device):
             recording_for(con, device, design["source_id"], own=True)
         elif not private.owns_design(con, device, design):
             raise not_found()
+        speaker = con.execute("SELECT member_id FROM recordings WHERE id = ?", (design["source_id"],)).fetchone()["member_id"]
+    spend(speaker, "extra")
+    with db.connect() as con:
         if not con.execute("UPDATE card_designs SET status = 'designing' WHERE id = ? AND status != 'designing' AND remakes_left > 0",
                            (design_id,)).rowcount:
             raise HTTPException(409, "This card cannot get a new design right now.")
@@ -1033,9 +1099,11 @@ def compare_now(conversation_id: str, jobs: BackgroundTasks, device: Device):
     """The host does not have to wait for someone who may never record."""
     with db.connect() as con:
         as_storyteller(con, device, conversation_id)
-        as_host(con, device, conversation_id)
+        me = as_host(con, device, conversation_id)["me"]
         if len(comparison.stories(con, conversation_id)) < 2:
             raise HTTPException(409, "A comparison needs at least two finished stories.")
+    spend(me, "extra")
+    with db.connect() as con:
         comparison.begin(con, conversation_id)
     jobs.add_task(comparison.run, conversation_id)
     return {"id": conversation_id}
@@ -1045,7 +1113,7 @@ def compare_now(conversation_id: str, jobs: BackgroundTasks, device: Device):
 def get_shared(conversation_id: str, device: Device):
     """One postcard with every moment of the conversation. All members can see it."""
     with db.connect() as con:
-        as_storyteller(con, device, conversation_id)
+        as_storyteller(con, device, conversation_id, look=True)
         return shared.postcard(con, conversation_id)
 
 
@@ -1053,7 +1121,7 @@ def get_shared(conversation_id: str, device: Device):
 def get_missed(conversation_id: str, member_id: str, device: Device):
     """What one person did not tell, and what others tell differently. Every member can see everyone's."""
     with db.connect() as con:
-        as_storyteller(con, device, conversation_id)
+        as_storyteller(con, device, conversation_id, look=True)
         if not con.execute("SELECT 1 FROM members WHERE id = ? AND conversation_id = ?", (member_id, conversation_id)).fetchone():
             raise not_found()
         return comparison.missed(con, conversation_id, member_id)
@@ -1063,7 +1131,7 @@ def get_missed(conversation_id: str, member_id: str, device: Device):
 def get_board(conversation_id: str, member_id: str, device: Device):
     """The same as notes, with the proof of each one. Every member can see everyone's, without the marks its owner made."""
     with db.connect() as con:
-        me = as_storyteller(con, device, conversation_id)["me"]
+        me = as_storyteller(con, device, conversation_id, look=True)["me"]
         if not con.execute("SELECT 1 FROM members WHERE id = ? AND conversation_id = ?", (member_id, conversation_id)).fetchone():
             raise not_found()
         return board.notes(con, conversation_id, member_id, me)
@@ -1090,9 +1158,9 @@ class PhotoChange(BaseModel):
     caption: Annotated[str, StringConstraints(strip_whitespace=True, max_length=120)]
 
 
-def as_photo_member(con, device, conversation_id):
+def as_photo_member(con, device, conversation_id, look=False):
     """Like as_member, where people share photos. Everyone there sees them all, so on a board they are never part of a private card."""
-    conversation = as_member(con, device, conversation_id)
+    conversation = (as_viewer if look else as_member)(con, device, conversation_id)
     if conversation["type"] not in photos.ON:
         raise not_found()
     return conversation
@@ -1108,7 +1176,7 @@ def photo_for(con, device, photo_id, own, removed=False):
     row = con.execute("SELECT * FROM photos WHERE id = ?", (photo_id,)).fetchone()
     if not row or (row["removed_at"] is not None) != removed:
         raise not_found()
-    conversation = as_photo_member(con, device, row["conversation_id"])
+    conversation = as_photo_member(con, device, row["conversation_id"], look=not own)
     if own and conversation["me"] != row["added_by"]:
         raise not_found()
     return row
@@ -1118,6 +1186,7 @@ def photo_for(con, device, photo_id, own, removed=False):
 def add_photo(conversation_id: str, member_id: Annotated[str, Depends(photo_member)],
               photo: Annotated[UploadFile, File()], small: Annotated[UploadFile, File()]):
     """One photo per request, so that a bad one never stops the others."""
+    spend(member_id, "photo")
     large, little = photos.read(photo), photos.read(small)
     if not large or not little:
         raise HTTPException(422, "This photo could not be read, or it is too large.")

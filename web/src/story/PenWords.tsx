@@ -55,7 +55,8 @@ export function PenWords({ lines, writing, getLevel }: Props) {
       nib.placed = true;
       const t = now / 1000, stroke = busy ? Math.sin(t * 31) * 5 : Math.sin(t * 2) * 1.2 + Math.sin(t * 17) * voice * 2.5;
       const turn = busy ? Math.sin(t * 15) * 3 : Math.sin(t * 1.3) * 1.5 + voice * 3;
-      const style = pen.current!.style;
+      if (!pen.current) return; // the recording ended between two frames
+      const { style } = pen.current;
       style.transform = `translate(${nib.x + nib.lift * (rtl ? -9 : 5)}px, ${nib.y + (calm ? 0 : stroke) - nib.lift * 7}px) rotate(${calm ? 0 : turn}deg)`;
       style.setProperty('--lift', nib.lift.toFixed(2));
       if (!calm) frame = requestAnimationFrame(draw);
