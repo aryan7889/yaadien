@@ -244,6 +244,7 @@ an illness or an accident.
 - Only invited people can start a conversation or a board, because each one uses Sarvam credits. The owner invites them on the page "Who can
   start" (`/starters`). An invitation works once, for 7 days, and only its hash is stored. Whoever could start conversations before
   this was added still can, until the owner stops them. Someone who is stopped keeps what they have, and can still record there.
+- With `ANYONE_CAN_START=yes` nobody needs an invitation, and every visitor may use up Sarvam credits.
 - `engine/.venv/Scripts/python -m server --owner "Name"` makes someone the owner. It works only on the computer that runs the app.
   In an empty app the first person becomes the owner. On a public server set `START_CODE` to a long secret first: then only whoever
   opens `/start#<that code>` can be the first.

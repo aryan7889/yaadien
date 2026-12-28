@@ -1,6 +1,7 @@
 """Who can start conversations. Everyone with a join link can join, but each new conversation may use Sarvam credits, so starting one
 needs an invitation from an owner of the app. The first person of an empty app becomes its owner. On a server that strangers can reach,
-START_CODE is set, and only whoever opens /start#<that code> can be the first."""
+START_CODE is set, and only whoever opens /start#<that code> can be the first. With ANYONE_CAN_START=yes nobody else needs an invitation:
+for a public test, where every visitor may use up Sarvam credits."""
 import hashlib
 import hmac
 import os
@@ -35,18 +36,22 @@ def without_owner(con):
     return not nobody_yet(con) and con.execute("SELECT 1 FROM starters WHERE owner").fetchone() is None
 
 
+def anyone():
+    return os.environ.get("ANYONE_CAN_START", "").strip().lower() in ("yes", "true", "1")
+
+
 def open_door(con):
-    """True when the next person needs no invitation: the app is empty, and it is not on a public server."""
-    return nobody_yet(con) and not os.environ.get("START_CODE")
+    """True when the next new person needs no invitation: anyone may start, or the app is empty and not on a public server."""
+    return not os.environ.get("START_CODE") if nobody_yet(con) else anyone()
 
 
-def may_begin(con, code):
-    """"" for no, else what this person becomes: "owner" or "starter". It uses the invitation up."""
+def may_begin(con, code, stopped=False):
+    """stopped: the owner stopped this person, so only an invitation lets them start again. "" for no, else what this person becomes: "owner" or "starter". It uses the invitation up."""
     if nobody_yet(con):
         wanted = os.environ.get("START_CODE", "")
         return "owner" if hmac.compare_digest(code.encode() if wanted else b"", wanted.encode()) else ""
     used = con.execute("DELETE FROM start_links WHERE token_hash = ? AND made_at > ?", (_hash(code), time.time() - LASTS)).rowcount
-    return "starter" if used else ""
+    return "starter" if used or anyone() and not stopped else ""
 
 
 def add(con, person_id, role):

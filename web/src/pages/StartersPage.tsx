@@ -44,7 +44,9 @@ export function StartersPage() {
       <main className="form-page">
         <div className="form-panel starters">
           <h2>Who can start conversations</h2>
-          <p>Everyone with a private link can join and record. Only the people here can start a new conversation or board, because each one uses your Sarvam credits.</p>
+          <p>{data.anyone
+            ? 'Right now anyone who opens this app can start a conversation or board, and each one uses your Sarvam credits. Here is who has started so far.'
+            : 'Everyone with a private link can join and record. Only the people here can start a new conversation or board, because each one uses your Sarvam credits.'}</p>
           <ul>
             {data.people.map((p) => (
               <li key={p.id}>

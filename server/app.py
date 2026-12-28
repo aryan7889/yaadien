@@ -176,7 +176,7 @@ def set_me(request: Request, response: Response, device: Device, name: Annotated
     """code: from an invitation. Only someone new needs it, or someone who was stopped."""
     with db.connect() as con:
         person_id = device["person_id"] if device else None
-        role = "" if person_id and starters.can_start(con, person_id) else starters.may_begin(con, code)
+        role = "" if person_id and starters.can_start(con, person_id) else starters.may_begin(con, code, stopped=bool(person_id))
         if not role and not (person_id and starters.can_start(con, person_id)):
             raise needs_invitation()
         avatar = save_photo(photo)
@@ -212,7 +212,7 @@ def list_starters():
         rows = con.execute("""SELECT p.*, s.owner, (SELECT count(*) FROM conversations WHERE host_id = p.id) AS conversations
                               FROM starters s JOIN people p ON p.id = s.person_id ORDER BY s.owner DESC, p.created_at""").fetchall()
         return {"people": [{"id": p["id"], "name": p["name"], "owner": bool(p["owner"]), "conversations": p["conversations"], "since": p["created_at"]}
-                           for p in rows], "links": starters.waiting(con)}
+                           for p in rows], "links": starters.waiting(con), "anyone": starters.anyone()}
 
 
 @app.post("/api/starters/links", dependencies=[Depends(as_owner)])

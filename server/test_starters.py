@@ -123,6 +123,27 @@ class Starters(unittest.TestCase):
         with patch.dict(os.environ, {"START_CODE": "a long made-up code"}):  # it is worth nothing once there is an owner
             self.assertEqual(self.begin("a long made-up code")[1].status_code, 403)
 
+    def test_a_public_test_lets_anyone_start_until_it_is_switched_off(self):
+        with patch.dict(os.environ, {"ANYONE_CAN_START": "yes", "START_CODE": "a long made-up code"}):
+            self.assertTrue(phone().get("/api/me").json()["can_start"])
+            tester, answer = self.begin(name="Tester")
+            self.assertEqual((answer.status_code, self.starts(tester, "Tester")), (200, 200))
+            self.assertFalse(tester.get("/api/me").json()["owner"])
+            self.assertEqual(tester.get(f"/api/conversations/{self.cid}").status_code, 404)  # nothing of anyone else
+            self.assertTrue(self.owner.get("/api/starters").json()["anyone"])
+            # Whoever the owner stopped stays stopped, unless they are invited again.
+            person = tester.get("/api/me").json()["person"]["id"]
+            self.owner.delete(f"/api/starters/{person}").raise_for_status()
+            self.assertFalse(tester.get("/api/me").json()["can_start"])
+            self.assertEqual((self.begin(client=tester)[1].status_code, self.starts(tester, "Tester")), (403, 403))
+            self.assertEqual(self.begin(self.invite(), tester)[1].status_code, 200)
+            with patch.object(starters, "nobody_yet", lambda con: True):  # an empty app still waits for its owner
+                self.assertFalse(phone().get("/api/me").json()["can_start"])
+                self.assertEqual(self.begin()[1].status_code, 403)
+        self.assertEqual(self.begin()[1].status_code, 403)
+        self.assertFalse(self.owner.get("/api/starters").json()["anyone"])
+        self.assertEqual(self.starts(tester, "Tester"), 200)  # who came in while it was open can go on
+
     def test_a_database_from_before_keeps_everyone_who_could_start(self):
         with db.connect() as con:
             con.execute("DROP TABLE starters")

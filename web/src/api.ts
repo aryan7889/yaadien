@@ -89,7 +89,8 @@ export interface BoardLine {
 }
 export interface JoinLink { member_id: string; name: string; url: string }
 /** Who can start conversations, and the invitations that nobody used yet. Only an owner sees it. */
-export interface Starters { people: { id: string; name: string; owner: boolean; conversations: number; since: number }[]; links: { id: string; name: string }[] }
+/** anyone: a public test, where nobody needs an invitation. */
+export interface Starters { people: { id: string; name: string; owner: boolean; conversations: number; since: number }[]; links: { id: string; name: string }[]; anyone: boolean }
 export interface PersonDraft { name: string; relation?: string; portrait: number; photo?: File }
 
 export class ApiError extends Error {
