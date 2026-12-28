@@ -89,14 +89,14 @@ class Runs(unittest.TestCase):
         self.assertIn("httponly", headers["set-cookie"].lower())
         status, _, said = self.ask("POST", "/api/starters/links", '{"name":"Nani"}', {"Content-Type": "application/json", "Cookie": headers["set-cookie"].split(";")[0]})
         self.assertEqual(status, 200, said)
-        self.assertIn('"https://made-up.up.railway.app/start/', said)
+        self.assertIn('"https://made-up.up.railway.app/start#', said)
         self.log.seek(0)
         said = self.log.read().decode()
         self.assertNotIn(CODE, said)
-        self.assertNotIn("/start/", said)
+        self.assertNotIn("/start#", said)
 
     def test_pages_keep_their_address_secret(self):
-        for path in ("/", "/join/made-up", "/api/nothing"):
+        for path in ("/", "/join", "/api/nothing"):
             headers = self.ask("GET", path)[1]
             self.assertEqual((headers["referrer-policy"], headers["x-content-type-options"], headers["x-frame-options"]), ("same-origin", "nosniff", "DENY"))
 

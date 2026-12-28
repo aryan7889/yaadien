@@ -24,7 +24,7 @@ class Starters(unittest.TestCase):
     def invite(self, name="Nani"):
         answer = self.owner.post("/api/starters/links", json={"name": name})
         answer.raise_for_status()
-        return answer.json()["url"].rsplit("/", 1)[1]
+        return answer.json()["url"].split("#")[1]
 
     def begin(self, code="", client=None, name="Nani"):
         client = client or phone()

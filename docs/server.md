@@ -9,7 +9,7 @@ everything it needs: Python, Node, FFmpeg and the pages. It runs on Railway, in 
 | Setting | Value | Why |
 |---|---|---|
 | Volume | mounted at `/data`, only one | Recordings, photos and the database live here. Without it the app refuses to start on Railway, because an update would delete everything. |
-| `START_CODE` | a long secret, at least 20 characters | While the app is empty, only whoever opens `/start/<this code>` becomes the owner. Without it the app refuses to start. It is worth nothing once there is an owner. |
+| `START_CODE` | a long secret, at least 20 characters | While the app is empty, only whoever opens `/start#<this code>` becomes the owner. Without it the app refuses to start. It is worth nothing once there is an owner. |
 | `SARVAM_API_KEY` | your key | Enter it yourself on Railway's own page. Without it recordings are kept, but nothing is written down. |
 | `RAILWAY_DEPLOYMENT_DRAINING_SECONDS` | `30` | An update lets uploads finish. Railway's own value is 0, which cuts them off. |
 | Health check | `/api/health` | Railway sees that the app is up and can read its data. |
@@ -28,7 +28,8 @@ repository again with the new commit (`commitSha`), after all tests pass.
 - An update takes the app offline for a few seconds, or up to half a minute while a story is being processed. A recording that is not saved yet stays on the person's own device, and work
   that was interrupted goes on by itself.
 - A file over 97 MB is refused before it fills the disk.
-- The program keeps no list of the addresses people open, because join links and invitations are secret.
+- Railway keeps a list of the addresses people open. The secret part of a link is behind a #, which browsers never send, so it is not in
+  that list. The program itself keeps no such list.
 - `python -m server --owner "Name"` and `--new-password "Name"` work on the server too, in its own terminal.
 - `.dockerignore` names the only files that may get into the built app, so recordings and the key never do.
 - To try the container on this computer, with Docker running and made-up data only: `docker build -t yaadein-test .`, then

@@ -50,7 +50,8 @@ The full spec is `docs/spec.pdf`.
   only in `web/src/styles/tokens.css`. The whole app is quiet blue with green, with no orange; `--ember` is only the old name of the main green.
   The three pictures at the end of the front page are layered SVGs that move (`landing/LivePicture.tsx`). Read `web/README.md` first.
 - `server/`: the app's server (FastAPI). Every endpoint checks who is asking, and a refusal always looks like "not
-  found". Join links are secret: store only their hash and never log them.
+  found". Join links are secret: store only their hash and never log them. The secret is behind a # in the link (`web/src/engine/links.ts`) and in
+  the body of a request, never in an address, because a host like Railway logs addresses.
 - `engine/`: the working Sarvam pipeline (Python). The app uses `transcribe`, `points`, `clips` and `llm`, for any
   speaker and language. `cards` asks for a postcard's design. `moments` compares any number of stories. The app
   no longer needs `compare`, `portraits`, `design`, `check` and `run`, the older two-person version.

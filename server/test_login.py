@@ -28,7 +28,7 @@ class Login(unittest.TestCase):
             _, cid, links = host_with("Dadi", type=kind)
             join(links["Dadi"])
             thief = phone()
-            opened = thief.post(f"/api/join/{token(links['Dadi'])}").json()
+            opened = thief.post("/api/join", json={"token": token(links['Dadi'])}).json()
             self.assertEqual(opened, {"conversation_id": None, "login": {"name": "Dadi", "title": "Our Shimla trip", "type": kind, "new": False}})
             self.assertEqual(enter(links["Dadi"], "a wrong guess", thief).status_code, 422)
             self.assertEqual((thief.get(f"/api/conversations/{cid}").status_code, thief.get("/api/conversations").json(), thief.get("/api/me/cards").json()),
@@ -39,7 +39,7 @@ class Login(unittest.TestCase):
         host, cid, links = host_with("Dadi", type="day")
         join(links["Dadi"])
         link = host.post(f"/api/members/{links['Dadi']['member_id']}/link").json()
-        self.assertFalse(phone().post(f"/api/join/{token(link)}").json()["login"]["new"])
+        self.assertFalse(phone().post("/api/join", json={"token": token(link)}).json()["login"]["new"])
         self.assertEqual(enter(link, "the host's guess").status_code, 422)
 
     def test_creating_needs_a_password_for_every_type(self):
@@ -83,7 +83,7 @@ class Login(unittest.TestCase):
             self.assertEqual(dadi.get(f"/api/conversations/{cid}").status_code, 401)
             self.assertEqual(dadi.get(f"/api/conversations/{cid}/login").json()["people"][0]["state"], "link")
             self.assertEqual(dadi.post(f"/api/conversations/{cid}/login", json={"password": "something new"}).status_code, 404)
-            self.assertEqual(phone().post(f"/api/join/{token(links['Dadi'])}").status_code, 404)
+            self.assertEqual(phone().post("/api/join", json={"token": token(links['Dadi'])}).status_code, 404)
             self.assertEqual(enter(link, "something new", dadi).status_code, 200)
             self.assertEqual(dadi.get(f"/api/conversations/{cid}").status_code, 200)
             self.assertEqual(papa.get(f"/api/conversations/{cid}").status_code, 200)
@@ -126,11 +126,11 @@ class Login(unittest.TestCase):
     def test_two_people_take_turns_on_one_phone(self):
         _, cid, links = host_with("Dadi", "Papa", type="family")
         shared = join(links["Dadi"])
-        self.assertIsNotNone(shared.post(f"/api/join/{token(links['Papa'])}").json()["login"])  # Papa's link asks, although Dadi is logged in
+        self.assertIsNotNone(shared.post("/api/join", json={"token": token(links['Papa'])}).json()["login"])  # Papa's link asks, although Dadi is logged in
         enter(links["Papa"], password_of("Papa"), shared).raise_for_status()
         me = lambda: next(m["person"]["name"] for c in [shared.get(f"/api/conversations/{cid}").json()] for m in c["members"] if m["id"] == c["me"])
         self.assertEqual(me(), "Papa")
-        self.assertIsNotNone(shared.post(f"/api/join/{token(links['Dadi'])}").json()["login"])  # and now Dadi's asks too
+        self.assertIsNotNone(shared.post("/api/join", json={"token": token(links['Dadi'])}).json()["login"])  # and now Dadi's asks too
         shared.post("/api/logout")
         people = shared.get(f"/api/conversations/{cid}/login").json()["people"]
         self.assertEqual([p["name"] for p in people], ["Papa", "Dadi"])
@@ -146,7 +146,7 @@ class Login(unittest.TestCase):
         made = host.post("/api/conversations", json={"type": "memory", "title": "Second", "people": ids}).json()
         second = {x["name"]: x for x in made["links"]}
         shared = join(links["Dadi"])
-        shared.post(f"/api/join/{token(second['Dadi'])}").raise_for_status()
+        shared.post("/api/join", json={"token": token(second['Dadi'])}).raise_for_status()
         for link in (links["Papa"], second["Papa"]):
             enter(link, password_of("Papa"), shared).raise_for_status()
         dadi = shared.get(f"/api/conversations/{first}/login").json()["people"][1]

@@ -218,7 +218,7 @@ def list_starters():
 @app.post("/api/starters/links", dependencies=[Depends(as_owner)])
 def invite_starter(body: Invitation, request: Request):
     with db.connect() as con:
-        return {"url": f"{link_base(request)}/start/{starters.invite(con, body.name)}"}
+        return {"url": f"{link_base(request)}/start#{starters.invite(con, body.name)}"}  # as in the join link
 
 
 @app.delete("/api/starters/links/{link_id}", dependencies=[Depends(as_owner)])
@@ -320,7 +320,8 @@ def give_link(con, request, member_id):
     con.execute("UPDATE members SET join_token_hash = ? WHERE id = ?", (hashed(token), member_id))
     name = con.execute("SELECT p.name FROM members m JOIN people p ON p.id = m.person_id WHERE m.id = ?",
                        (member_id,)).fetchone()["name"]
-    return {"member_id": member_id, "name": name, "url": f"{link_base(request)}/join/{token}"}
+    # Browsers send nothing after the # to any server, so the secret is in no log, also not in the log of a host like Railway.
+    return {"member_id": member_id, "name": name, "url": f"{link_base(request)}/join#{token}"}
 
 
 def add_member(con, conversation, choice):
@@ -459,11 +460,19 @@ def member_of(con, token):
     return member
 
 
-@app.post("/api/join/{token}/login")
-def join_with_password(token: str, body: Login, request: Request, response: Response, device: Device):
+class Link(BaseModel):
+    token: Annotated[str, StringConstraints(max_length=200)]  # in the request and never in its address, which may be logged
+
+
+class LinkLogin(Link, Login):
+    pass
+
+
+@app.post("/api/join/login")
+def join_with_password(body: LinkLogin, request: Request, response: Response, device: Device):
     """The first password someone gives becomes theirs."""
     with db.connect() as con:
-        member = member_of(con, token)
+        member = member_of(con, body.token)
         device_id = ensure_device(con, device, request, response)
         problem = login.enter(con, device_id, member["person_id"], body.password)
         device = con.execute("SELECT * FROM devices WHERE id = ?", (device_id,)).fetchone()
@@ -513,10 +522,10 @@ def logout(device: Device):
     return {"done": True}
 
 
-@app.post("/api/join/{token}")
-def join(token: str, request: Request, response: Response, device: Device):
+@app.post("/api/join")
+def join(body: Link, request: Request, response: Response, device: Device):
     with db.connect() as con:
-        member = member_of(con, token)
+        member = member_of(con, body.token)
         if not login.is_open(con, device, member["person_id"], member["type"]):
             name = con.execute("SELECT name FROM people WHERE id = ?", (member["person_id"],)).fetchone()["name"]
             return {"conversation_id": None, "login": {"name": name, "title": member["title"], "type": member["type"],

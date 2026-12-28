@@ -13,7 +13,7 @@ SECRET = "correct horse"
 
 def enter(link, password, client=None):
     client = client or phone()
-    return client, client.post(f"/api/join/{token(link)}/login", json={"password": password})
+    return client, client.post("/api/join/login", json={"token": token(link), "password": password})
 
 
 class Work(unittest.TestCase):
@@ -159,7 +159,7 @@ class Work(unittest.TestCase):
     def test_a_forwarded_link_opens_nothing(self):
         self.send(self.record()).raise_for_status()
         thief = phone()
-        opened = thief.post(f"/api/join/{token(self.links['Priya'])}").json()
+        opened = thief.post("/api/join", json={"token": token(self.links['Priya'])}).json()
         self.assertEqual(opened, {"conversation_id": None, "login": {"name": "Priya", "title": "June feedback", "type": "work", "new": False}})
         _, answer = enter(self.links["Priya"], "a wrong guess", thief)
         self.assertEqual(answer.status_code, 422)
@@ -225,13 +225,13 @@ class Work(unittest.TestCase):
         member = next(m["id"] for m in self.meera.get(f"/api/conversations/{self.cid}").json()["members"] if m["person"]["name"] == "Priya")
         other = self.create()[1]["Priya"]
         link = self.meera.post(f"/api/members/{member}/link").json()
-        self.assertFalse(phone().post(f"/api/join/{token(link)}").json()["login"]["new"])
+        self.assertFalse(phone().post("/api/join", json={"token": token(link)}).json()["login"]["new"])
         self.assertEqual(self.priya.get(f"/api/conversations/{self.cid}").status_code, 200)
         self.assertEqual(self.priya.post(f"/api/members/{member}/link?forget=true").status_code, 404)
         reset = self.meera.post(f"/api/members/{member}/link?forget=true").json()
         self.assertEqual(self.priya.get(f"/api/conversations/{self.cid}").status_code, 401)
         # Nobody may choose the new password with an old link or an old device.
-        self.assertEqual([phone().post(f"/api/join/{token(x)}").status_code for x in (link, other)], [404, 404])
+        self.assertEqual([phone().post("/api/join", json={"token": token(x)}).status_code for x in (link, other)], [404, 404])
         self.assertEqual(self.priya.post(f"/api/conversations/{self.cid}/login", json={"password": "something new"}).status_code, 404)
         enter(reset, "something new", self.priya)[1].raise_for_status()
         self.assertEqual(self.priya.get(f"/api/conversations/{self.cid}").status_code, 200)

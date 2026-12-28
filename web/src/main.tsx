@@ -22,10 +22,10 @@ function screenFor(path: string) {
   const [, token] = /^\/join\/([^/]+)$/.exec(path) ?? [];
   const [, card] = /^\/card\/([^/]+)$/.exec(path) ?? [];
   const [, code] = /^\/start\/([^/]+)$/.exec(path) ?? [];
-  if (code) return <NewPage key={code} board={false} code={decodeURIComponent(code)} />;
+  if (code || path === '/start') return <NewPage key={code} board={false} code={decodeURIComponent(code ?? '')} />;
   if (card) return <CardPage key={card} id={card} />;
   if (room) return <RoomPage key={room} id={room} view={view as 'postcards' | 'missed' | 'day' | undefined} which={which} />;
-  if (token) return <JoinPage key={token} token={token} />;
+  if (token || path === '/join') return <JoinPage key={token} token={token ?? ''} />;
   switch (path) {
     case CONVERSATION: return <App />;
     case NEW: return <NewPage key="memory" board={false} />;

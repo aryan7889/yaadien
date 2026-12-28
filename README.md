@@ -246,7 +246,7 @@ an illness or an accident.
   this was added still can, until the owner stops them. Someone who is stopped keeps what they have, and can still record there.
 - `engine/.venv/Scripts/python -m server --owner "Name"` makes someone the owner. It works only on the computer that runs the app.
   In an empty app the first person becomes the owner. On a public server set `START_CODE` to a long secret first: then only whoever
-  opens `/start/<that code>` can be the first.
+  opens `/start#<that code>` can be the first.
 - The app can also run on a public server; [docs/server.md](docs/server.md) tells how. For now that is only a test with made-up stories.
 - Hidden details inside a photo, such as the place where it was taken, are removed before it is saved.
 - A private card and its clips open only for the person they are for. If they share it, the people on that board can open that

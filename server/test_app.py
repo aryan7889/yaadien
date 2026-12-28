@@ -44,7 +44,7 @@ def host_with(*names, type="memory"):
 
 
 def token(link):
-    return link["url"].rsplit("/", 1)[1]
+    return link["url"].split("#")[1]
 
 
 def password_of(name):
@@ -52,7 +52,7 @@ def password_of(name):
 
 
 def enter(link, password, client=None):
-    return (client or phone()).post(f"/api/join/{token(link)}/login", json={"password": password})
+    return (client or phone()).post("/api/join/login", json={"token": token(link), "password": password})
 
 
 def join(link):
@@ -88,7 +88,7 @@ class Joining(unittest.TestCase):
     def test_opening_a_link_twice_is_fine(self):
         _, cid, links = host_with("Dadi")
         client = join(links["Dadi"])
-        client.post(f"/api/join/{token(links['Dadi'])}").raise_for_status()
+        client.post("/api/join", json={"token": token(links['Dadi'])}).raise_for_status()
         self.assertEqual(len(client.get("/api/conversations").json()), 1)
 
     def test_links_work_from_other_phones(self):
@@ -108,7 +108,7 @@ class Joining(unittest.TestCase):
             self.assertEqual(host.post(f"/api/members/{member}/link").status_code, 503)
             join(links["Dadi"])  # the link from before still works
             with patch.dict(os.environ, {"PUBLIC_URL": "https://a.z1.trycloudflare.com"}):
-                self.assertTrue(host.post(f"/api/members/{member}/link").json()["url"].startswith("https://a.z1.trycloudflare.com/join/"))
+                self.assertTrue(host.post(f"/api/members/{member}/link").json()["url"].startswith("https://a.z1.trycloudflare.com/join#"))
 
     def test_only_a_hash_of_the_link_is_stored(self):
         _, _, links = host_with("Dadi")
@@ -120,7 +120,7 @@ class Joining(unittest.TestCase):
         host, cid, links = host_with("Dadi")
         dadi = join(links["Dadi"])
         new = host.post(f"/api/members/{links['Dadi']['member_id']}/link").json()
-        self.assertEqual(phone().post(f"/api/join/{token(links['Dadi'])}").status_code, 404)
+        self.assertEqual(phone().post("/api/join", json={"token": token(links['Dadi'])}).status_code, 404)
         self.assertEqual(join(new).get(f"/api/conversations/{cid}").status_code, 200)
         self.assertEqual(dadi.get(f"/api/conversations/{cid}").status_code, 200)
 
@@ -138,7 +138,7 @@ class Access(unittest.TestCase):
         for client in (phone(), other_host):
             self.assertEqual(client.get(f"/api/conversations/{cid}").status_code, 404)
             self.assertEqual(client.post(f"/api/members/{links['Dadi']['member_id']}/link").status_code, 404)
-        self.assertEqual(phone().post("/api/join/not-a-real-link").status_code, 404)
+        self.assertEqual(phone().post("/api/join", json={"token": "not-a-real-link"}).status_code, 404)
         self.assertEqual(phone().get("/api/conversations").json(), [])
 
     def test_members_cannot_act_as_host(self):

@@ -242,8 +242,8 @@ export const api = {
     call<{ id: string }>(`/photos/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ caption }) }),
   removePhoto: (id: string) => call<{ id: string }>(`/photos/${id}`, { method: 'DELETE' }),
   restorePhoto: (id: string) => post<{ id: string }>(`/photos/${id}/restore`),
-  join: (token: string) => post<{ conversation_id: string; login: null } | { conversation_id: null; login: { name: string; title: string; type: ConversationType; new: boolean } }>(`/join/${encodeURIComponent(token)}`),
-  joinWithPassword: (token: string, password: string) => post<{ conversation_id: string }>(`/join/${encodeURIComponent(token)}/login`, { password }),
+  join: (token: string) => post<{ conversation_id: string; login: null } | { conversation_id: null; login: { name: string; title: string; type: ConversationType; new: boolean } }>('/join', { token }),
+  joinWithPassword: (token: string, password: string) => post<{ conversation_id: string }>('/join/login', { token, password }),
   /** Saathi's question about the speaker's own words, or null. */
   question: (id: string, said: string, asked: string[]) => post<{ question: string | null }>(`/conversations/${id}/question`, { said, asked }),
   /** Who can log in on this device, the last person first. */

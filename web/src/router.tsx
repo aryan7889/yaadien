@@ -1,3 +1,4 @@
+import { addressOf, screenOf } from './engine/links';
 import { useSyncExternalStore, type AnchorHTMLAttributes, type MouseEvent } from 'react';
 
 /** The app has few screens, so this is the whole router. main.tsx says which screen belongs to which path. */
@@ -7,7 +8,7 @@ export const CONVERSATIONS = '/conversations';
 export const BOARDS = '/boards';
 export const NEW = '/new';
 export const NEW_BOARD = '/new/board';
-/** For an owner: who can start conversations. An invitation is /start/<code>. */
+/** For an owner: who can start conversations. An invitation is /start#<code>. */
 export const STARTERS = '/starters';
 export const roomPath = (id: string) => `/c/${id}`;
 /** Everyone's postcards of one memory conversation, and from there what one person missed. */
@@ -23,12 +24,15 @@ export const CONVERSATION = '/conversation';
 /** Returns false to stay. Set by a screen that would lose something. */
 type Guard = (to: string) => boolean;
 let guard: Guard | null = null;
-let current = location.pathname;
+const here = () => screenOf(location.pathname, location.hash);
+let current = here();
+// An older link has its secret in the address. Move it, so opening the page again sends it to nobody.
+if (addressOf(current) !== current && !location.hash) history.replaceState(null, '', addressOf(current));
 const listeners = new Set<() => void>();
-const changed = () => { current = location.pathname; listeners.forEach((l) => l()); };
+const changed = () => { current = here(); listeners.forEach((l) => l()); };
 
 window.addEventListener('popstate', () => {
-  if (location.pathname !== current && guard && !guard(location.pathname)) { history.pushState(null, '', current); return; }
+  if (here() !== current && guard && !guard(here())) { history.pushState(null, '', addressOf(current)); return; }
   changed();
 });
 

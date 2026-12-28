@@ -1,6 +1,6 @@
 """Who can start conversations. Everyone with a join link can join, but each new conversation may use Sarvam credits, so starting one
 needs an invitation from an owner of the app. The first person of an empty app becomes its owner. On a server that strangers can reach,
-START_CODE is set, and only whoever opens /start/<that code> can be the first."""
+START_CODE is set, and only whoever opens /start#<that code> can be the first."""
 import hashlib
 import hmac
 import os
