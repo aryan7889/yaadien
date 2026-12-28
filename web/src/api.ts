@@ -88,6 +88,8 @@ export interface BoardLine {
   why: '' | 'unclear' | 'not_here' | 'same_name' | 'not_sorted'; named: string; clip_url: string;
 }
 export interface JoinLink { member_id: string; name: string; url: string }
+/** Who can start conversations, and the invitations that nobody used yet. Only an owner sees it. */
+export interface Starters { people: { id: string; name: string; owner: boolean; conversations: number; since: number }[]; links: { id: string; name: string }[] }
 export interface PersonDraft { name: string; relation?: string; portrait: number; photo?: File }
 
 export class ApiError extends Error {
@@ -171,8 +173,17 @@ async function personForm(p: PersonDraft) {
 }
 
 export const api = {
-  me: () => call<{ person: Person | null; suggested_name: string; work: LoginState; login: LoginState }>('/me'),
-  saveMe: async (p: PersonDraft) => call<Person>('/me', await personForm(p)),
+  me: () => call<{ person: Person | null; suggested_name: string; work: LoginState; login: LoginState; can_start: boolean; owner: boolean }>('/me'),
+  /** code: from an invitation to start conversations. */
+  saveMe: async (p: PersonDraft, code = '') => {
+    const { method, body } = await personForm(p);
+    if (code) body.set('code', code);
+    return call<Person>('/me', { method, body });
+  },
+  starters: () => call<Starters>('/starters'),
+  inviteStarter: (name: string) => post<{ url: string }>('/starters/links', { name }),
+  cancelInvitation: (id: string) => call<{ done: boolean }>(`/starters/links/${id}`, { method: 'DELETE' }),
+  stopStarter: (id: string) => call<{ done: boolean }>(`/starters/${id}`, { method: 'DELETE' }),
   people: () => call<SavedPerson[]>('/people'),
   addPerson: async (p: PersonDraft) => call<SavedPerson>('/people', await personForm(p)),
   conversations: () => call<Conversation[]>('/conversations'),

@@ -11,6 +11,7 @@ Screens are listed in `src/main.tsx`:
 - `/`: the landing page, always. `/conversations` lists your conversations.
 - `/boards`: the same screen with boards.
 - `/new` and `/new/board`: type, title and people.
+- `/starters`: only for the owner. Who can start conversations, and invitations for more people. `/start/<code>` is such an invitation.
 - `/join/<token>`: a private link. It asks for the password (`LoginForm.tsx`), or for a new one the first time, and goes to the room. A device that is
   logged out sees the same form at the room's own address, with a choice of who is there when people share the device.
 - `/card/<id>`: one private card (`CardPage.tsx`), drawn by `scrapbook/Private.tsx`. `CardInbox.tsx` lists the cards on the board and the list screen.

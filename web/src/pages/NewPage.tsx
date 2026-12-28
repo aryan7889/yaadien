@@ -2,13 +2,14 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { api, messageOf, type ConversationType, type LoginState, type SavedPerson } from '../api';
 import { FacePicker } from '../components/AddPersonDialog';
 import { PasswordField, SHORTEST_PASSWORD, STAYS } from '../components/LoginForm';
-import { navigate, roomPath } from '../router';
+import { navigate, NEW, roomPath } from '../router';
 import { ListLink, Message, Page } from './Page';
 import { PeoplePicker } from './PeoplePicker';
 import { isBoard, rememberLink, TYPES } from './people';
 
 /** Choose people: type, title, question and who is in it. Creating makes one private link per person. */
-export function NewPage({ board }: { board: boolean }) {
+export function NewPage({ board, code = '' }: { board: boolean; code?: string }) {
+  const [invited, setInvited] = useState(true);
   const [ready, setReady] = useState(false);
   const [known, setKnown] = useState(false);
   const [myName, setMyName] = useState('');
@@ -26,10 +27,13 @@ export function NewPage({ board }: { board: boolean }) {
 
   const load = () => {
     setProblem('');
-    api.me().then(async ({ person, suggested_name, work, login }) => {
+    api.me().then(async ({ person, suggested_name, work, login, can_start }) => {
+      // Someone who can already start conversations needs no invitation, and it stays unused.
+      if (can_start && code) { navigate(NEW, true); return; }
+      setInvited(can_start || !!code);
       setLogins({ work, login });
-      if (person) setPeople(await api.people());
-      setKnown(!!person);
+      if (person && can_start) setPeople(await api.people());
+      setKnown(!!person && can_start);
       setMyName(person?.name ?? suggested_name);
       setReady(true);
     }).catch((e: unknown) => setProblem(messageOf(e)));
@@ -42,12 +46,22 @@ export function NewPage({ board }: { board: boolean }) {
       : <Page><main /></Page>;
   }
 
+  if (!invited) {
+    return (
+      <Message title="You need an invitation">
+        <p>Here only invited people can start conversations. Ask the person who runs this app for one. The private links you were sent work as always.</p>
+        <ListLink />
+      </Message>
+    );
+  }
+
   const saveMe = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setProblem('');
     try {
-      await api.saveMe({ name: myName.trim(), portrait: 4, photo: myPhoto?.file });
+      await api.saveMe({ name: myName.trim(), portrait: 4, photo: myPhoto?.file }, code);
+      if (code) { navigate(NEW, true); return; }
       setPeople(await api.people());
       setKnown(true);
     } catch (error) { setProblem(messageOf(error)); }

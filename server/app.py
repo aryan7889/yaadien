@@ -17,7 +17,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from server import audio, board, cards, comparison, day, db, live, login, photos, private, shared, sorting, story, translation
+from server import audio, board, cards, comparison, day, db, live, login, photos, private, shared, sorting, starters, story, translation
 
 COOKIE = "yaadein_device"
 YEAR = 365 * 24 * 3600
@@ -55,6 +55,10 @@ def not_found():
     return HTTPException(404, "Not found")
 
 
+def needs_invitation():
+    return HTTPException(403, "You need an invitation to start conversations here. An invitation works once, for 7 days.")
+
+
 # ---------- who is asking ----------
 
 def current_device(request: Request):
@@ -80,9 +84,10 @@ def ensure_device(con, device, request, response):
 
 
 def own_person(device):
-    """The profile of the device's owner. Needed to host and to save people."""
-    if not device or not device["person_id"]:
-        raise HTTPException(403, "Tell us your name first.")
+    """The profile of the device's owner, who can start conversations. Needed to host and to save people."""
+    with db.connect() as con:
+        if not device or not starters.can_start(con, device["person_id"]):
+            raise needs_invitation()
     return device["person_id"]
 
 
@@ -141,24 +146,32 @@ def save_photo(photo):
 @app.get("/api/me")
 def get_me(device: Device):
     if not device:
-        return {"person": None, "suggested_name": "", "work": "new", "login": "new"}
+        with db.connect() as con:
+            return {"person": None, "suggested_name": "", "work": "new", "login": "new", "can_start": starters.open_door(con), "owner": False}
     with db.connect() as con:
+        can_start = starters.can_start(con, device["person_id"]) or not device["person_id"] and starters.open_door(con)
+        owner = starters.is_owner(con, device)
         person = con.execute("SELECT * FROM people WHERE id = ?", (device["person_id"],)).fetchone()
         joined_as = con.execute(
             """SELECT p.name FROM device_members d JOIN members m ON m.id = d.member_id
                JOIN people p ON p.id = m.person_id WHERE d.device_id = ? ORDER BY d.opened_at DESC LIMIT 1""",
             (device["id"],)).fetchone()
         work, other = (login.needs(con, device, person["id"], kind) if person else "new" for kind in ("work", "memory"))
-    return {"person": person_json(person) if person else None, "suggested_name": joined_as["name"] if joined_as else "", "work": work, "login": other}
+    return {"person": person_json(person) if person else None, "suggested_name": joined_as["name"] if joined_as else "", "work": work, "login": other,
+            "can_start": can_start, "owner": owner}
 
 
 @app.post("/api/me")
 def set_me(request: Request, response: Response, device: Device, name: Annotated[Name, Form()],
-           portrait: Portrait = 0, photo: Annotated[UploadFile | None, File()] = None):
-    avatar = save_photo(photo)
+           portrait: Portrait = 0, photo: Annotated[UploadFile | None, File()] = None, code: Annotated[str, Form(max_length=200)] = ""):
+    """code: from an invitation. Only someone new needs it, or someone who was stopped."""
     with db.connect() as con:
-        device_id = ensure_device(con, device, request, response)
         person_id = device["person_id"] if device else None
+        role = "" if person_id and starters.can_start(con, person_id) else starters.may_begin(con, code)
+        if not role and not (person_id and starters.can_start(con, person_id)):
+            raise needs_invitation()
+        avatar = save_photo(photo)
+        device_id = ensure_device(con, device, request, response)
         if person_id:
             con.execute("UPDATE people SET name = ?, portrait = ?, avatar_path = COALESCE(?, avatar_path) WHERE id = ?",
                         (name, portrait, avatar, person_id))
@@ -167,7 +180,52 @@ def set_me(request: Request, response: Response, device: Device, name: Annotated
             con.execute("INSERT INTO people (id, created_by, name, avatar_path, portrait, created_at) VALUES (?,?,?,?,?,?)",
                         (person_id, person_id, name, avatar, portrait, time.time()))
             con.execute("UPDATE devices SET person_id = ? WHERE id = ?", (person_id, device_id))
+        if role:
+            starters.add(con, person_id, role)
         return person_json(con.execute("SELECT * FROM people WHERE id = ?", (person_id,)).fetchone())
+
+
+# ---------- who can start conversations. Only for an owner of the app ----------
+
+class Invitation(BaseModel):
+    name: Name
+
+
+def as_owner(device: Device):
+    with db.connect() as con:
+        if not starters.is_owner(con, device):
+            raise not_found()
+
+
+@app.get("/api/starters", dependencies=[Depends(as_owner)])
+def list_starters():
+    with db.connect() as con:
+        rows = con.execute("""SELECT p.*, s.owner, (SELECT count(*) FROM conversations WHERE host_id = p.id) AS conversations
+                              FROM starters s JOIN people p ON p.id = s.person_id ORDER BY s.owner DESC, p.created_at""").fetchall()
+        return {"people": [{"id": p["id"], "name": p["name"], "owner": bool(p["owner"]), "conversations": p["conversations"], "since": p["created_at"]}
+                           for p in rows], "links": starters.waiting(con)}
+
+
+@app.post("/api/starters/links", dependencies=[Depends(as_owner)])
+def invite_starter(body: Invitation, request: Request):
+    with db.connect() as con:
+        return {"url": f"{link_base(request)}/start/{starters.invite(con, body.name)}"}
+
+
+@app.delete("/api/starters/links/{link_id}", dependencies=[Depends(as_owner)])
+def cancel_invitation(link_id: str):
+    with db.connect() as con:
+        if not starters.cancel(con, link_id):
+            raise not_found()
+    return {"done": True}
+
+
+@app.delete("/api/starters/{person_id}", dependencies=[Depends(as_owner)])
+def stop_starter(person_id: str):
+    with db.connect() as con:
+        if not starters.stop(con, person_id):
+            raise not_found()
+    return {"done": True}
 
 
 @app.get("/api/people")
@@ -351,6 +409,8 @@ def get_conversation(conversation_id: str, device: Device):
 def add_to_conversation(conversation_id: str, body: PersonChoice, request: Request, device: Device):
     with db.connect() as con:
         conversation = as_host(con, device, conversation_id)
+        if not starters.can_start(con, conversation["host_id"]):
+            raise needs_invitation()
         if con.execute("SELECT 1 FROM members WHERE conversation_id = ? AND person_id = ?",
                        (conversation_id, body.id)).fetchone():
             raise HTTPException(409, "This person is already here.")

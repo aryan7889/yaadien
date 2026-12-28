@@ -93,6 +93,8 @@ The full spec is `docs/spec.pdf`.
 - The login is `server/login.py`, `LoginForm.tsx` and `LogOut.tsx`, and `server/test_login.py` must always pass. It lasts 90 days, on work boards 12 hours, and using
   a family board must never bring a work login back (`ends_at` and `stays_until`). People of one host take turns on a shared device. Someone who joined
   before there were logins chooses a password on that device; after a reset only the new link lets them. A host's own: `-m server --new-password`.
+- Who can start conversations is `server/starters.py` and `web/src/pages/StartersPage.tsx`; `server/test_starters.py` must always pass. Starting or adding
+  people needs an invitation from the owner, joining never does. The other tests let anyone start (`starters.may_begin` in `test_app.py`).
 - Work boards add `SendAll.tsx` and `WorkRoom.tsx`. Only the manager (the host) records. A choice only
   plans a line (`private.plan`); Send all must name exactly the lines the manager was shown, or the server refuses. Taking back works at once.
   `as_member` answers 401 when a device that joined before is logged out; everyone else still gets "not found". Every new query over `device_members`
@@ -144,7 +146,7 @@ From the project folder, after `npm run build` in `web/`:
 - `engine/.venv/Scripts/python -m server` runs the app on port 8000, open to phones on the same Wi-Fi. Add `--local`
   for this computer only, or `--tunnel` for an https address through Cloudflare: phones need https to use the
   microphone. The tunnel's address changes each time, so join links must be made again. Set `PUBLIC_URL` when it runs behind another address.
-- `engine/.venv/Scripts/python -m unittest server.test_app server.test_recordings server.test_photos server.test_story server.test_cards server.test_comparison server.test_scrapbook server.test_translation server.test_board server.test_shared server.test_sorting server.test_private server.test_work server.test_day server.test_login` tests the server.
+- `engine/.venv/Scripts/python -m unittest server.test_app server.test_recordings server.test_photos server.test_story server.test_cards server.test_comparison server.test_scrapbook server.test_translation server.test_board server.test_shared server.test_sorting server.test_private server.test_work server.test_day server.test_login server.test_starters` tests the server.
 - `npm test` and `npm run typecheck`, in `web/`, check the pages.
 
 To test without touching real data, set `YAADEIN_DATA` to an empty folder first.

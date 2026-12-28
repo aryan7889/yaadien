@@ -7,6 +7,8 @@ export const CONVERSATIONS = '/conversations';
 export const BOARDS = '/boards';
 export const NEW = '/new';
 export const NEW_BOARD = '/new/board';
+/** For an owner: who can start conversations. An invitation is /start/<code>. */
+export const STARTERS = '/starters';
 export const roomPath = (id: string) => `/c/${id}`;
 /** Everyone's postcards of one memory conversation, and from there what one person missed. */
 export const postcardsPath = (id: string) => `/c/${id}/postcards`;

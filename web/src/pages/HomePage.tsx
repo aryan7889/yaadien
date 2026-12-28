@@ -1,11 +1,11 @@
-import { ArrowRight, LayoutGrid, Plus } from 'lucide-react';
+import { ArrowRight, LayoutGrid, Plus, UserPlus } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { api, messageOf, type Conversation, type Person } from '../api';
 import { LogOut } from '../components/LogOut';
 import { Portrait } from '../components/Portrait';
 import { StartLink } from '../components/StartLink';
 import { PixelScene } from '../pixel/PixelScene';
-import { BOARDS, CONVERSATIONS, Link, NEW_BOARD, roomPath } from '../router';
+import { BOARDS, CONVERSATIONS, Link, NEW_BOARD, roomPath, STARTERS } from '../router';
 import { CardInbox } from './CardInbox';
 import { Message, Page } from './Page';
 import { asParticipant, conversationStatus, face, isBoard } from './people';
@@ -17,13 +17,13 @@ const day = (seconds: number) => new Date(seconds * 1000).toLocaleDateString(und
 
 /** Your conversations and Boards: the same screen with a different list. */
 export function HomePage({ boards }: { boards: boolean }) {
-  const [data, setData] = useState<{ all: Conversation[]; me: Person | null }>();
+  const [data, setData] = useState<{ all: Conversation[]; me: Person | null; owner: boolean }>();
   const [problem, setProblem] = useState('');
   const [picked, setPicked] = useState<string | null>(null);
 
   const load = useCallback(() => {
     setProblem('');
-    Promise.all([api.conversations(), api.me()]).then(([all, { person }]) => setData({ all, me: person }), (e: unknown) => setProblem(messageOf(e)));
+    Promise.all([api.conversations(), api.me()]).then(([all, { person, owner }]) => setData({ all, me: person, owner }), (e: unknown) => setProblem(messageOf(e)));
   }, []);
   useEffect(load, [load]);
 
@@ -44,7 +44,7 @@ export function HomePage({ boards }: { boards: boolean }) {
           <div className="home-actions">
             {boards
               ? <><Link className="btn primary" href={NEW_BOARD}><Plus size={18} aria-hidden="true" /> New board</Link><Link className="btn" href={CONVERSATIONS}>Conversations</Link></>
-              : <><StartLink /><Link className="btn" href={BOARDS}><LayoutGrid size={18} aria-hidden="true" /> Boards</Link></>}
+              : <><StartLink /><Link className="btn" href={BOARDS}><LayoutGrid size={18} aria-hidden="true" /> Boards</Link>{data.owner && <Link className="btn" href={STARTERS}><UserPlus size={18} aria-hidden="true" /> Who can start</Link>}</>}
           </div>
           <CardInbox onlyNew={!boards} />
           {!list.length && (

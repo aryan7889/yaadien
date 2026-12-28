@@ -10,7 +10,7 @@ os.environ.pop("PUBLIC_URL", None)
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from server import cards, comparison, day, db, scrapbook, translation  # noqa: E402
+from server import cards, comparison, day, db, scrapbook, starters, translation  # noqa: E402
 from server.__main__ import tunnel_address  # noqa: E402
 from server.app import app  # noqa: E402
 
@@ -20,6 +20,7 @@ comparison.study = lambda *_: (set(), [])
 scrapbook.sort = lambda points: {ref: {"page": "memories", "drawings": []} for ref in points}  # nor for the pages of a scrapbook
 day.find_question = lambda sentences: None  # nor for a question to ask
 translation.translate = lambda text, source, target: f"{target}: {text}"  # nor for a translation
+MAY_BEGIN, starters.may_begin = starters.may_begin, lambda *_: "starter"  # anyone may start here; test_starters checks the real rule
 
 JPEG = b"\xff\xd8\xff\xe0" + b"0" * 100
 

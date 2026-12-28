@@ -46,6 +46,9 @@ CREATE TABLE IF NOT EXISTS logins (
 CREATE TABLE IF NOT EXISTS logins_open (
   device_id TEXT NOT NULL REFERENCES devices(id) ON DELETE CASCADE, person_id TEXT NOT NULL REFERENCES people(id),
   ends_at REAL NOT NULL, stays_until REAL NOT NULL DEFAULT 0, PRIMARY KEY (device_id, person_id));
+-- Who can start conversations, and the invitations that nobody used yet. See server/starters.py.
+CREATE TABLE IF NOT EXISTS starters (person_id TEXT PRIMARY KEY REFERENCES people(id), owner INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE IF NOT EXISTS start_links (id TEXT PRIMARY KEY, token_hash TEXT NOT NULL UNIQUE, name TEXT NOT NULL, made_at REAL NOT NULL);
 CREATE TABLE IF NOT EXISTS login_resets (person_id TEXT PRIMARY KEY REFERENCES people(id));
 
 -- status: processing, ready or failed; "saved" is a story kept before the app could find points. title names the
@@ -204,7 +207,10 @@ def prepare():
     _allow_our_day()
     with connect() as con:
         con.execute("PRAGMA journal_mode = WAL")
+        new = not con.execute("SELECT 1 FROM sqlite_master WHERE name = 'starters'").fetchone()
         con.executescript(SCHEMA)
+        if new:  # before there were invitations: whoever could start conversations still can
+            con.execute("INSERT INTO starters (person_id) SELECT id FROM people WHERE id = created_by")
         there = {c["name"] for c in con.execute("PRAGMA table_info(recordings)")}
         for name, kind in (("title", "TEXT NOT NULL DEFAULT ''"), ("levels", "TEXT NOT NULL DEFAULT '[]'"),
                            ("edited", "INTEGER NOT NULL DEFAULT 0")):  # a database made before steps 4 and 5
