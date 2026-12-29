@@ -64,6 +64,15 @@ An optional recording screen in `src/pixel`, off by default. Turn it on from the
   After changing either, run `npm run crowd` to rebuild `src/landing/crowd/crowd.bin` (about 20 s).
 - In development, `crowdAt(seconds)` in the browser console freezes the crowd at one moment.
 
+## The film
+
+`film/` makes the video that explains the project: `timing.ts` is the clock (scenes in bars of music), `scenes.ts` what is seen, `kit.ts` the
+parts, `music.mjs` the sound, made from numbers. People and words in it are made up, and there is no speaking voice on purpose.
+
+- Watch it while working, without sound: `npx vite --port 5199`, then `/film/index.html?t=60` starts at one minute.
+- `node film/render.mjs <folder> 12.5,40` draws single pictures in seconds. `node film/render.mjs` makes the whole film in `output/film/`,
+  which is never committed. It took 51 minutes at 60 pictures a second.
+
 ## The studio
 
 Two sources, switched from the button at the top right:
