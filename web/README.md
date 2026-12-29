@@ -75,6 +75,7 @@ parts, `music.mjs` the sound, made from numbers. People and words in it are made
 - `node film/render.mjs ../output/film 38-48.4,69.2-79.6` draws only those seconds again inside the finished film and keeps its sound. When the film
   became longer or shorter, give everything from the first changed second to the end; then it gets new music too.
   A scene added at the very start goes in front of the finished film: `node film/render.mjs ../output/film 0+14.4`.
+  `film/thumbnail.html` draws the video's thumbnail in the same style.
 - The app's screens in it are the real ones: `app.tsx` and `stages.tsx` mount them with a made-up family on a clock that can be stopped, and press
   their buttons at the times in `DEEDS`. `plates.ts` lists the screens. `node film/plates.mjs` photographs every frame into `film/plates/` (never
   committed), or only some screens: `node film/plates.mjs missed,sort`. Do this first, and again after those pages or `DEEDS` change. It also
