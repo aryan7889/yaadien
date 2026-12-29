@@ -72,9 +72,12 @@ parts, `music.mjs` the sound, made from numbers. People and words in it are made
 - Watch it while working, without sound: `npx vite --port 5199`, then `/film/index.html?t=60` starts at one minute.
 - `node film/render.mjs <folder> 12.5,40` draws single pictures in seconds. `node film/render.mjs` makes the whole film in `output/film/`,
   which is never committed. It took 51 minutes at 60 pictures a second.
-- `node film/render.mjs ../output/film 38-48.4,69.2-79.6` draws only those seconds again inside the finished film and keeps its sound.
-- The recording page and the postcard in it are the app's real ones: `app.tsx` mounts them with a made-up family on a clock that can be stopped,
-  and `node film/plates.mjs` photographs every frame into `film/plates/` (never committed, 7 minutes). Do this first, and again after those pages change.
+- `node film/render.mjs ../output/film 38-48.4,69.2-79.6` draws only those seconds again inside the finished film and keeps its sound. When the film
+  became longer or shorter, give everything from the first changed second to the end; then it gets new music too.
+- The app's screens in it are the real ones: `app.tsx` and `stages.tsx` mount them with a made-up family on a clock that can be stopped, and press
+  their buttons at the times in `DEEDS`. `plates.ts` lists the screens. `node film/plates.mjs` photographs every frame into `film/plates/` (never
+  committed), or only some screens: `node film/plates.mjs missed,sort`. Do this first, and again after those pages or `DEEDS` change. It also
+  writes down where the buttons are (`spots.json`), so that the cursor and the labels find them.
 
 ## The studio
 

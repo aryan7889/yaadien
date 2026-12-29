@@ -2,8 +2,8 @@
 export const BAR = 2.4, BEAT = 0.6, FPS = 60, W = 1920, H = 1080;
 /** [scene, bars]. */
 export const PLAN = [
-  ['dark', 2], ['quotes', 4], ['sky', 2], ['logo', 2], ['ways', 3], ['alone', 3], ['paper', 4], ['proof', 4], ['missed', 5], ['book', 4],
-  ['photos', 3], ['languages', 3], ['board', 5], ['work', 3], ['day', 6], ['small', 4], ['nevers', 6], ['end', 5],
+  ['dark', 2], ['quotes', 4], ['sky', 2], ['logo', 2], ['ways', 3], ['alone', 3], ['paper', 4], ['proof', 4], ['missed', 10], ['book', 4],
+  ['photos', 3], ['languages', 3], ['board', 6], ['work', 3], ['day', 6], ['small', 4], ['nevers', 6], ['end', 5],
 ] as const;
 export type SceneId = (typeof PLAN)[number][0];
 let bar = 0;
@@ -21,13 +21,13 @@ const CUES: Partial<Record<SceneId, [number, Sound][]>> = {
   alone: [[0.6, 'pop'], [0.8, 'pop'], [1, 'pop'], [1.2, 'pop']],
   paper: [[5.4, 'chime']],
   proof: [[1.8, 'tick'], [2.4, 'chime'], [6.2, 'low']],
-  missed: [[0.9, 'tick'], [1.5, 'tick'], [2.1, 'tick'], [2.7, 'tick'], [3.6, 'low'], [4.8, 'whoosh'], [5.5, 'stamp'], [6.6, 'stamp'], [8.6, 'stamp'], [8.9, 'stamp']],
+  missed: [[0.9, 'tick'], [1.5, 'tick'], [2.1, 'tick'], [2.7, 'tick'], [3.6, 'low'], [4.6, 'whoosh'], [7, 'page'], [8.3, 'pop'], [8.7, 'tick'], [9.8, 'pop'], [10.5, 'pop'], [11.7, 'stamp'], [12.7, 'whoosh'], [14, 'page'], [15, 'pop'], [15.4, 'pop'], [15.9, 'chime'], [17, 'whoosh'], [17.9, 'page'], [18.8, 'pop'], [20.3, 'whoosh'], [21.2, 'page'], [22.1, 'chime']],
   book: [[1.4, 'page'], [3.9, 'page'], [6.1, 'chime']],
   photos: [[0.4, 'pop'], [0.6, 'pop'], [0.8, 'pop'], [1, 'pop'], [2.5, 'whoosh'], [4.8, 'whoosh']],
   languages: [[1.5, 'tick'], [2.7, 'tick'], [3.9, 'tick'], [5.1, 'tick']],
-  board: [[0.9, 'tick'], [1.3, 'tick'], [1.7, 'tick'], [2.1, 'tick'], [3.6, 'whoosh'], [3.9, 'whoosh'], [4.2, 'whoosh'], [5.9, 'low'], [8.6, 'pop'], [9, 'whoosh'], [9.7, 'chime']],
-  work: [[0.9, 'tick'], [1.35, 'tick'], [1.8, 'tick'], [2.25, 'tick'], [3.6, 'stamp'], [3.9, 'whoosh']],
-  day: [[1.6, 'pop'], [2.4, 'tick'], [4.8, 'whoosh'], [5.6, 'tick'], [7, 'tick'], [8.4, 'tick'], [9.6, 'whoosh'], [11, 'chime']],
+  board: [[0.9, 'pop'], [1.2, 'pop'], [1.5, 'pop'], [1.7, 'tick'], [2.95, 'low'], [3.9, 'page'], [5.3, 'tick'], [6.3, 'tick'], [6.85, 'whoosh'], [7.6, 'chime'], [9.7, 'page'], [11.2, 'tick']],
+  work: [[1.1, 'tick'], [1.65, 'tick'], [2.2, 'tick'], [2.75, 'tick'], [3.9, 'stamp'], [4.1, 'whoosh'], [4.8, 'chime']],
+  day: [[1.8, 'tick'], [2.4, 'low'], [3.5, 'tick'], [4.6, 'whoosh'], [5.8, 'tick'], [7.1, 'pop'], [8.4, 'pop'], [9.1, 'whoosh'], [11.2, 'chime']],
   small: Array.from({ length: 8 }, (_, i) => [0.9 + i * 0.6, 'pop']),
   nevers: [[0, 'stamp'], [3.6, 'stamp'], [7.2, 'stamp'], [10.8, 'stamp']],
   end: [[0.6, 'chime'], [6, 'chime']],

@@ -4,6 +4,8 @@
     <script>
       // The page's clock stands still until the script moves it, so that every frame of the film can be photographed in peace.
       (() => {
+        // Vite would reload the page when a file is saved, in the middle of a photograph.
+        window.WebSocket = class extends EventTarget { send() {} close() {} };
         const frame = requestAnimationFrame.bind(window), later = setTimeout.bind(window), timers = new Map(), calls = new Map(), seen = new WeakMap();
         let now = 1000, id = 1;
         performance.now = () => now;

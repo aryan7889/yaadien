@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client';
 import '../src/styles/tokens.css';
 import '../src/styles/studio.css';
 import '../src/styles/controls.css';
-import type { Conversation, Member, Photo, Postcard } from '../src/api';
+import type { Conversation, Photo, Postcard } from '../src/api';
 import { ConversationControls } from '../src/components/ConversationControls';
 import boat from '../src/data/media/houseboat.svg';
 import train from '../src/data/media/station.svg';
@@ -15,18 +15,19 @@ import { ListLink, Page } from '../src/pages/Page';
 import { Backdrop } from '../src/scene/Backdrop';
 import { Scrapbook } from '../src/scrapbook/Scrapbook';
 import { StoryPage } from '../src/story/StoryPage';
+import { PLATES, type PlateId } from './plates.ts';
 import { load, photo } from './scenes.ts';
+import { DEEDS as MORE, kabir, meera, nani, papa, pretend, screen, type Deed } from './stages';
 
-declare global { interface Window { step(ms: number): Promise<void>; settle(n?: number): Promise<void>; go(frame: number): Promise<void>; ready: boolean } }
-const LEAD = 30; // frames before the scene begins, for the way it arrives
+declare global { interface Window { step(ms: number): Promise<void>; settle(n?: number): Promise<void>; go(frame: number): Promise<void>; ready: boolean; spots: Record<string, number[]> } }
+const id = (new URLSearchParams(location.search).get('scene') ?? 'paper') as PlateId, { from } = PLATES[id];
 
 await load(document.querySelector('.tale')!);
 const canvas = document.createElement('canvas'); canvas.width = 900; canvas.height = 660;
 photo(canvas.getContext('2d')!, 3, 0, 0, 900, 660);
 const house = canvas.toDataURL('image/jpeg', 0.95);
 
-const member = (id: string, name: string, portrait: number): Member => ({ id, person: { id, name, relation: '', portrait, photo_url: null }, joined: true, status: 'ready', recording: { id: `r-${id}`, status: 'ready', error: null, duration_sec: 94, playable: true, can_retry: false } });
-const members = [member('meera', 'Meera', 0), member('nani', 'Nani', 5), member('papa', 'Papa', 1), member('kabir', 'Kabir', 3)];
+const members = [meera, nani, papa, kabir];
 const picture = (id: string, by: string, url: string, caption = '', width = 4, height = 3): Photo => ({ id, added_by: by, caption, width, height, url, small_url: url });
 const room: Conversation = {
   id: 'film', type: 'memory', title: 'The night the lights went out', question: 'What do you remember of the Diwali when the lights went out?', status: 'ready', created_at: Date.UTC(2026, 10, 8, 14) / 1000, comparison: 'ready',
@@ -39,7 +40,7 @@ const card: Postcard = {
   points: told.map((text, i) => ({ ref: `p${i}`, text, clip_url: '' })), scrapbook: Object.fromEntries(told.map((_, i) => [`p${i}`, { page: i < 3 ? 'memories' : 'remember', drawings: [] }])) as Postcard['scrapbook'], design: null,
 };
 
-let time = -LEAD / 60; // seconds in the scene
+let time: number = from; // seconds in the scene
 const speaking = () => time > 0.7 && time < 4.6;
 const level = () => (speaking() ? 0.3 + 0.55 * Math.abs(Math.sin(time * 7.3) * Math.cos(time * 3.1)) : 0.03);
 const words = `${told[0]} ${told[1]}`.split(' ');
@@ -70,20 +71,28 @@ const nothing = () => {}, elapsed = () => Math.max(0, time + 12) * 1000;
 /** What a person does with the postcard, in seconds: turn, turn, listen, download. */
 const press = (find: () => HTMLElement | null | undefined) => () => find()?.click();
 const next = press(() => document.querySelectorAll<HTMLElement>('.sb-step')[1]);
-const DEEDS: [number, () => void][] = [[1.4, next], [3.9, next],
+const FIRST: Partial<Record<PlateId, [number, () => void][]>> = { book: [[1.4, next], [3.9, next],
   [3.8, () => document.querySelector('[data-current="true"] audio')?.dispatchEvent(new Event('pause'))],
   [2.7, () => document.querySelector('[data-current="true"] audio')?.dispatchEvent(new Event('play'))],
-  [7.9, () => { window.fetch = () => new Promise(() => {}); document.querySelector<HTMLElement>('.sb-download')?.click(); }]];
+  [7.9, () => { window.fetch = () => new Promise(() => {}); document.querySelector<HTMLElement>('.sb-download')?.click(); }]] };
+window.spots = {};
+const act = ([, name, find, look]: Deed) => {
+  const el = find(); if (!el) throw new Error(`${id}: ${name} is not on the page`);
+  const b = el.getBoundingClientRect(); window.spots[name] = [b.x, b.y, b.width, b.height].map(Math.round);
+  if (!look) el.click();
+};
+const deeds = [...(FIRST[id] ?? []), ...(MORE[id] ?? []).map((d): [number, () => void] => [d[0], () => act(d)])];
 
-const book = new URLSearchParams(location.search).get('scene') === 'book';
-createRoot(document.getElementById('root')!).render(book ? <Page title={room.title} action={<ListLink />}><main className="cards-page"><Scrapbook room={room} member={members[0]!} card={card} /></main></Page> : <Recording />);
+if (id !== 'paper' && id !== 'book') pretend();
+createRoot(document.getElementById('root')!).render(id === 'book' ? <Page title={room.title} action={<ListLink />}><main className="cards-page"><Scrapbook room={room} member={members[0]!} card={card} /></main></Page>
+  : id === 'paper' ? <Recording /> : screen(id, () => time, room.photos, card));
 
 let shown = 0;
 /** Moves on to a frame, counted from the lead. */
 window.go = async (frame) => {
   for (; shown < frame; shown++) {
-    const before = time; time = (shown + 1 - LEAD) / 60;
-    if (book) DEEDS.forEach(([at, deed]) => { if (before < at && time >= at) deed(); });
+    const before = time; time = from + (shown + 1) / 60;
+    deeds.forEach(([at, deed]) => { if (before < at && time >= at) deed(); });
     await window.step(1000 / 60);
   }
 };

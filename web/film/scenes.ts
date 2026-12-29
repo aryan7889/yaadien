@@ -3,9 +3,9 @@ import boat from '../src/data/media/houseboat.svg';
 import train from '../src/data/media/station.svg';
 import hills from '../src/data/media/tea-hills.svg';
 import { draw, readInk } from '../src/tale/draw.ts';
-import { at, both, box, C, chip, clamp, dice, dot, face, FACES, fill, glow, head, line, mix, out, plain, play, seg, spring, stars, TAU, TEXT, voice, words, type G, type Name } from './kit.ts';
-import { PLATES, SPOTS } from './plates.ts';
-import { FPS, H, SCENES as list, startOf, W, type SceneId } from './timing.ts';
+import { at, both, box, C, clamp, dice, dot, face, FACES, fill, glow, head, line, mix, out, plain, play, seg, spring, stars, TAU, TEXT, voice, wide, words, type G, type Name } from './kit.ts';
+import { PLATES, SPOTS, type PlateId } from './plates.ts';
+import { FPS, H, startOf, W, type SceneId } from './timing.ts';
 
 let ink: ReturnType<typeof readInk>;
 const pictures: HTMLImageElement[] = [];
@@ -13,6 +13,7 @@ let home: HTMLCanvasElement;
 export async function load(el: Element) {
   ink = readInk(el);
   for (const src of [hills, boat, train]) { const i = new Image(); i.src = src; await i.decode(); pictures.push(i); }
+  await Promise.all((Object.keys(PLATES) as PlateId[]).filter((id) => id !== 'paper' && id !== 'book').map(async (id) => { try { spots[id] = await (await fetch(`/film/plates/${id}/spots.json`)).json(); } catch { /* not photographed yet */ } }));
   // The family's own house as a photo.
   home = document.createElement('canvas'); home.width = 900; home.height = 640;
   draw(home.getContext('2d')!, { W: 900, H: 640, s: 17.9, time: 3, ink });
@@ -20,16 +21,62 @@ export async function load(el: Element) {
 const city = (g: G, s: number, time: number) => { draw(g, { W, H, s, time, ink }); g.setTransform(1, 0, 0, 1, 0, 0); };
 /** Pictures of the app's own pages, made by plates.mjs. */
 const plates = new Map<string, HTMLImageElement>();
-type PlateId = keyof typeof PLATES;
-const plateAt = (id: PlateId, t: number) => { const s = list.find((x) => x.id === id)!; return `${id}/${clamp(Math.round((t + 0.5) * FPS), 0, Math.round((s.to - s.from) * FPS) + 59)}`; };
+const plateAt = (id: PlateId, t: number) => { const { from, to } = PLATES[id]; return `${id}/${clamp(Math.round((t - from) * FPS), 0, Math.round((to - from) * FPS) - 1)}`; };
 /** Loads what one moment needs. Old pictures are let go, because each is large. */
 export async function prepare(time: number) {
-  await Promise.all(list.filter((s) => s.id in PLATES && time > s.from - 0.5 && time < s.to + 0.5).map(async (s) => {
-    const key = plateAt(s.id as PlateId, time - s.from); if (plates.has(key)) return;
+  await Promise.all((Object.keys(PLATES) as PlateId[]).map(async (id) => {
+    const t = time - startOf(PLATES[id].scene); if (t < PLATES[id].from - 0.1 || t > PLATES[id].to + 0.1) return;
+    const key = plateAt(id, t); if (plates.has(key)) return;
     const image = new Image(); image.src = `/film/plates/${key}.jpg`; await image.decode();
-    if (plates.size > 4) plates.delete(plates.keys().next().value!); plates.set(key, image);
+    if (plates.size > 6) plates.delete(plates.keys().next().value!); plates.set(key, image);
   }));
 }
+/** Where things are on the app's screens: [x, y, width, height]. plates.mjs writes it down. */
+const spots: Partial<Record<PlateId, Record<string, [number, number, number, number]>>> = {};
+const spot = (id: PlateId, name: string) => spots[id]?.[name] ?? [0, 0, 10, 10] as const;
+const middle = (id: PlateId, name: string) => { const [x, y, w, h] = spot(id, name); return [x + w / 2, y + h / 2] as const; };
+type See = (x: number, y: number) => readonly [number, number];
+/** One move of the camera: when, how long, the middle of what it sees, and how much of the app's width. */
+type Move = [at: number, takes: number, x: number, y: number, wide: number];
+const glide = (x: number) => (x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2);
+function view(g: G, id: PlateId, t: number, moves: Move[]): See {
+  let [, , x, y, wide] = moves[0]!;
+  for (const [at, takes, mx, my, mw] of moves) { const k = glide(seg(t, at, at + takes)); x = mix(x, mx, k); y = mix(y, my, k); wide = mix(wide, mw, k); }
+  wide *= 1 - 0.012 * Math.sin(t * 0.45); const tall = (wide * H) / W, p = PLATES[id];
+  x = clamp(x + Math.sin(t * 0.6) * wide * 0.003, wide / 2, p.width - wide / 2); y = clamp(y + Math.cos(t * 0.5) * wide * 0.002, tall / 2, p.height - tall / 2);
+  return plate(g, id, t, wide, x, y + tall / 2);
+}
+const side = document.createElement('canvas'); side.width = W; side.height = H;
+/** The picture swings in from the side, like a page of glass that turns to the viewer. k: 0 is turned away, 1 is flat. */
+function swing(g: G, k: number, paint: (g: G) => void, way = 1) {
+  if (k >= 1) return paint(g);
+  const s = side.getContext('2d')!; s.setTransform(1, 0, 0, 1, 0, 0); s.globalAlpha = 1; fill(s, C.deep); paint(s);
+  const turn = (1 - k) * 0.95 * way, far = 2300, back = (1 - k) * 700, c = Math.cos(turn), n = Math.sin(turn), to = (u: number) => { const z = far + back + u * n; return [W / 2 + (u * c * far) / z, far / z] as const; };
+  fill(g, C.deep);
+  for (let x = 0; x < W; x += 4) { const [a, z] = to(x - W / 2), [b] = to(x + 4 - W / 2); g.drawImage(side, x, 0, 4, H, a, H / 2 - (H / 2) * z, b - a + 1, H * z); }
+  g.fillStyle = `rgba(6,12,20,${0.6 * (1 - k)})`; g.fillRect(0, 0, W, H);
+}
+/** Light runs around something in the app, and a line leads to a few words about it. */
+function callout(g: G, see: See, [sx, sy, sw, sh]: readonly number[], t: number, from: number, to: number, title: string, about: string, x: number, y: number) {
+  const k = out(seg(t, from, from + 0.7)), gone = seg(t, to, to + 0.35); if (t < from || gone >= 1) return;
+  const [ax, ay] = see(sx!, sy!), [bx, by] = see(sx! + sw!, sy! + sh!), pad = 9, w = bx - ax + pad * 2, h = by - ay + pad * 2, round = 2 * (w + h);
+  g.save(); g.globalAlpha = 1 - gone;
+  g.strokeStyle = C.lit; g.lineWidth = 5; g.lineCap = 'round'; g.shadowColor = C.gold; g.shadowBlur = 22; g.setLineDash([round * k, round]); g.beginPath(); g.roundRect(ax - pad, ay - pad, w, h, 14); g.stroke(); g.setLineDash([]); g.shadowBlur = 0;
+  const label = Math.max(wide(g, title, { size: 42 }), wide(g, about, { size: 27, weight: 500, font: TEXT })) + 56, tall = about ? 124 : 82, left = x + label / 2 < (ax + bx) / 2;
+  const p: [number, number] = [left ? x + label : x, y + tall / 2], q: [number, number] = [left ? ax - pad : bx + pad, clamp(p[1], ay, by)];
+  if (left ? q[0] > p[0] : q[0] < p[0]) line(g, [p, q], C.lit, 4, out(seg(t, from + 0.15, from + 0.7)));
+  at(g, x + label / 2, y + tall / 2, () => { box(g, -label / 2, -tall / 2, label, tall, 22, '#12273af2', 34); g.strokeStyle = '#6db58d99'; g.lineWidth = 2; g.beginPath(); g.roundRect(-label / 2, -tall / 2, label, tall, 22); g.stroke(); plain(g, title, -label / 2 + 28, about ? -8 : 14, 900, { size: 42, colour: C.ivory }); if (about) plain(g, about, -label / 2 + 28, 36, 900, { size: 27, weight: 500, font: TEXT, colour: C.mint }); }, { scale: spring(seg(t, from + 0.2, from + 1)) });
+  g.restore();
+}
+/** The cursor goes from one press to the next, and light spreads where it presses. */
+function hand(g: G, see: See, t: number, stops: [at: number, to: readonly [number, number], rest?: 'rest'][], until: number) {
+  const n = stops.findLastIndex(([s]) => t >= s); if (n < 0) return;
+  const [was, a, rest] = stops[n]!, [then, b] = stops[Math.min(n + 1, stops.length - 1)]!, u = n + 1 < stops.length ? both(seg(t, Math.max(was + 0.3, then - 0.9), then - 0.08)) : 0, [x, y] = see(mix(a[0], b[0], u), mix(a[1], b[1], u));
+  if (n > 0 && !rest && t < was + 0.55) { const [cx, cy] = see(...a), k = seg(t, was, was + 0.55); g.strokeStyle = C.lit; g.lineWidth = 6 * (1 - k); g.beginPath(); g.arc(cx, cy, 16 + 76 * out(k), 0, TAU); g.stroke(); glow(g, cx, cy, 170, C.gold, 0.5 * (1 - k)); }
+  cursor(g, x, y, seg(t, stops[0]![0], stops[0]![0] + 0.4) * (1 - seg(t, until, until + 0.3)));
+}
+/** Dark at one edge, so that words can be read over the app. */
+function shade(g: G, x0: number, y0: number, x1: number, y1: number, alpha: number) { const s = g.createLinearGradient(x0, y0, x1, y1); s.addColorStop(0, `rgba(10,18,28,${alpha})`); s.addColorStop(1, 'rgba(10,18,28,0)'); g.fillStyle = s; g.fillRect(0, 0, W, H); }
 /** Shows the app through a camera: how much of its width is seen, the middle of that, and the lower edge. Gives back where a place in the app is on the screen. */
 function plate(g: G, id: PlateId, t: number, wide: number, middle: number, bottom: number) {
   const image = plates.get(plateAt(id, t)), { scale } = PLATES[id], tall = (wide * H) / W, x = middle - wide / 2, y = bottom - tall;
@@ -134,7 +181,7 @@ const SCENES: Record<SceneId, Scene> = {
     }
   },
   missed(g, t, time) {
-    fill(g, C.indigo);
+    const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, C.deep); sky.addColorStop(1, C.blue); fill(g, sky); stars(g, time, 120, 0.6);
     if (t < 5.6) {
       head(g, 'Then the stories meet.', 'The app compares them, moment by moment.', 110, 190, t, { size: 118, to: 4.4 });
       const who: Name[] = ['Nani', 'Papa', 'Meera', 'Kabir'], cols = ['The dark', 'The fuse box', 'The stars', 'Who sang'], has = [[1, 0, 0, 1], [1, 1, 0, 0], [1, 1, 1, 0], [1, 0, 1, 0]], zoom = 1 + 5 * both(seg(t, 4.5, 5.6));
@@ -150,14 +197,16 @@ const SCENES: Record<SceneId, Scene> = {
     }
     const c = out(seg(t, 4.7, 5.5)); if (c <= 0) return;
     g.save(); g.beginPath(); g.arc(1580, 930, c * 2100, 0, TAU); g.clip();
-    fill(g, C.cork); for (let i = 0; i < 900; i++) { g.globalAlpha = 0.25; dot(g, dice(i, 1) * W, dice(i, 2) * H, 2 + dice(i, 3) * 5, i % 2 ? '#8f6033' : '#ddb27e'); } g.globalAlpha = 1;
-    g.strokeStyle = C.wood; g.lineWidth = 56; g.strokeRect(0, 0, W, H); g.strokeStyle = '#cf9a62'; g.lineWidth = 6; g.strokeRect(28, 28, W - 56, H - 56);
-    words(g, 'See what you missed.', 120, 210, t, { size: 124, colour: '#2b1a0c', from: 5.1, to: 8 }); words(g, 'Every version stays.', 120, 210, t, { size: 124, colour: '#2b1a0c', from: 8.3 });
-    if (t > 7) { const u = out(seg(t, 7, 7.7)); g.strokeStyle = '#a83226'; g.lineWidth = 6; g.beginPath(); for (let i = 0; i <= 40 * u; i++) { const x = mix(460, 1370, i / 40), y = mix(420, 440, i / 40) + Math.sin((i / 40) * Math.PI) * 90; if (i) g.lineTo(x, y); else g.moveTo(x, y); } g.stroke(); }
-    note(g, 460, 520, 600, 300, '#f6df8e', -0.03, seg(t, 5.5, 6.2), '#d23f33', () => { chip(g, 'Kabir', -262, -88, 32, '#2b221b'); plain(g, 'Someone was singing. I never found out who.', -262, 5, 520, { size: 44, weight: 600, colour: '#2b221b', track: -0.02 }); });
-    note(g, 1370, 520, 700, 330, '#fdf9ee', 0.025, seg(t, 6.6, 7.3), '#3f9257', () => { chip(g, 'Nani', -312, -105, 32, '#2b221b'); plain(g, 'That was your Nana. He only sang when he thought nobody could hear.', -312, -12, 600, { size: 44, weight: 600, colour: '#2b221b', track: -0.02 }); play(g, 286, -104, 32, C.green, '#fff', seg(t, 7, 11)); });
-    note(g, 620, 875, 480, 200, '#b9d3e4', 0.02, seg(t, 8.6, 9.2), '#e9b22f', () => { chip(g, 'Papa', -200, -40, 28, '#2b221b'); plain(g, '“It was nine o’clock.”', -200, 48, 460, { size: 40, weight: 600, colour: '#2b221b', track: -0.02 }); });
-    note(g, 1250, 875, 480, 200, '#f3c3c1', -0.02, seg(t, 8.9, 9.5), '#2f6fb8', () => { chip(g, 'Meera', -200, -40, 28, '#2b221b'); plain(g, '“No, it was past ten.”', -200, 48, 460, { size: 40, weight: 600, colour: '#2b221b', track: -0.02 }); });
+    const m = (name: string) => middle('missed', name), paper = (n: number) => m(`paper${n}`), [sx, sy] = m('song'), [cx, cy] = m('clock'), [tx, ty] = m('stars'), [nx, ny] = m('never');
+    const see = view(g, 'missed', t, [[0, 0, 800, 560, 1600], [6, 1, sx - 130, sy + 60, 1020], [7.05, 0.8, ...paper(1), 1190], [12.75, 0.7, sx - 90, sy + 60, 900], [13.5, 0.55, cx + 200, cy, 1000], [14.05, 0.8, ...paper(2), 1390], [17.05, 0.75, tx, ty, 1000], [17.95, 0.7, ...paper(3), 1240], [20.35, 0.75, nx - 100, ny, 1000], [21.25, 0.7, ...paper(4), 1190]]);
+    const k = 1 - seg(t, 6.3, 6.8); if (k > 0) shade(g, 0, H, 0, H - 420, 0.95 * k * seg(t, 5, 5.5));
+    words(g, 'See what you missed.', 110, 990, t, { size: 118, from: 5.05, to: 6.35 }); words(g, 'Tap a note to look closer.', 1810, 984, t, { size: 40, font: TEXT, weight: 500, align: 'right', colour: C.mint, from: 5.3, to: 6.35 });
+    const tell = (name: string, from: number, to: number, title: string, about: string, x: number, y: number) => callout(g, see, spot('missed', name), t, from, to, title, about, x, y);
+    tell('who1', 8.3, 11.35, 'Who said it', 'and the exact second', 1530, 330); tell('voice1', 9, 11.35, 'Their real voice', 'never an AI one', 40, 320);
+    tell('words1', 9.8, 11.35, 'The words around it', 'nothing is twisted', 1475, 590); tell('sure1', 10.5, 11.35, 'How sure it is', 'said in plain words', 50, 690);
+    tell('one2', 15, 16.8, 'Papa says nine', 'in his own voice', 70, 290); tell('two2', 15.4, 16.8, 'Meera says ten', 'in her own voice', 1500, 530); tell('sure2', 15.9, 16.8, 'It picks no winner', 'every version stays', 70, 770);
+    tell('line3', 18.8, 20.15, 'Where it belongs', 'between two things you told', 1190, 262); tell('ask4', 22.1, 99, 'What nobody told', 'a question to ask at home', 1500, 225);
+    hand(g, see, t, [[5.6, [1500, 900]], [7, m('open1')], [8.7, m('voice1')], [11.7, m('mark1')], [12.7, m('close1')], [14, m('open2')], [17, m('close2')], [17.9, m('open3')], [18.9, [1190, 760], 'rest'], [20.3, m('close3')], [21.2, m('open4')]], 21.9);
     g.restore();
   },
   /** The app's real postcard. A cursor turns its pages, plays a voice and saves it. */
@@ -188,62 +237,72 @@ const SCENES: Record<SceneId, Scene> = {
       const n = (['Nani', 'Papa', 'Meera', 'Kabir'] as Name[])[i]!, p = spring(seg(t, 5.3 + i * 0.12, 6.1 + i * 0.12)); at(g, 370 + i * 325, 745, () => { face(g, n, 40, 0, 40, FACES[n].top); play(g, 112, 0, 26, C.green, C.paper); voice(g, 154, 0, 90, 44, C.green, { seed: i + 2 }); plain(g, ['First diya', 'Fuse box', 'Stars', 'The song'][i]!, 0, 105, 300, { size: 36, colour: C.ink, track: -0.02 }); }, { scale: p });
     }
   },
-  languages(g, t, time) {
-    fill(g, C.green); glow(g, W / 2, 560, 1100, '#a6d8b9', 0.22);
-    words(g, 'Read it in 23 languages.', W / 2, 200, t, { size: 118, align: 'center', from: 0.15 });
-    const said = [['English', 'We counted stars from the roof.'], ['हिन्दी', 'हमने छत से तारे गिने।'], ['বাংলা', 'আমরা ছাদ থেকে তারা গুনেছিলাম।'], ['ગુજરાતી', 'અમે છત પરથી તારા ગણ્યા.'], ['मराठी', 'आम्ही छतावरून तारे मोजले.']];
-    const slide = said.reduce((n, _, i) => n + (i ? out(seg(t, 0.3 + i * 1.2, 0.8 + i * 1.2)) : 0), 0);
-    said.forEach(([name, text], i) => {
-      words(g, text!, W / 2, 560, t, { size: 104, align: 'center', from: i ? 0.35 + i * 1.2 : 0.4, to: i < 4 ? 1.3 + i * 1.2 : 99, colour: C.flame, track: i ? 0 : -0.028, step: 0.03 });
-      const x = W / 2 + (i - slide) * 300, near = 1 - clamp(Math.abs(i - slide)); g.globalAlpha = clamp(1.15 - Math.abs(i - slide) * 0.32) * seg(t, 0.4, 0.9); box(g, x - 130, 320, 260, 76, 38, near > 0.5 ? C.ivory : '#ffffff24'); plain(g, name!, x, 372, 300, { size: 38, weight: 700, font: TEXT, align: 'center', colour: near > 0.5 ? C.ink : C.ivory }); g.globalAlpha = 1;
-    });
-    const k = out(seg(t, 0.8, 1.6)); at(g, W / 2, 790 + (1 - k) * 400, () => { box(g, -560, -85, 1120, 170, 85, '#123a2a', 30); face(g, 'Meera', -470, 0, 58, C.mint); voice(g, -380, 0, 760, 96, C.mint, { seed: 2, live: time, gap: 12 }); play(g, 470, 0, 46, C.leaf, '#0d1b14', (t / 7.2) % 1); });
-    words(g, 'Only the words change. Never the voice.', W / 2, 980, t, { size: 46, weight: 600, font: TEXT, align: 'center', colour: '#cfe6d8', from: 1.5 });
+  /** The app's real postcard, while its words change from one language to the next. */
+  languages(g, t) {
+    const [nx, ny] = middle('words', 'note'), see = view(g, 'words', t, [[0, 0, 800, 480, 1600], [0.5, 1.3, 1120, ny - 70, 960], [5.6, 1.4, 1150, ny - 40, 880]]);
+    const names = ['English', 'हिन्दी', 'বাংলা', 'ગુજરાતી', 'मराठी'], changes = [1.5, 2.7, 3.9, 5.1], slide = changes.reduce((n, c) => n + out(seg(t, c - 0.15, c + 0.45)), 0);
+    for (const c of changes) { const k = seg(t, c, c + 0.9); if (k > 0 && k < 1) { const [x, y] = see(nx, ny); glow(g, x, y, 700, C.lit, 0.4 * (1 - k)); } }
+    shade(g, 0, 0, 0, 340, 0.92 * seg(t, 0.4, 1)); shade(g, W, 0, W - 760, 0, 0.8 * seg(t, 1, 1.8));
+    names.forEach((name, i) => { const x = W / 2 + (i - slide) * 330, near = 1 - clamp(Math.abs(i - slide)); g.globalAlpha = clamp(1.2 - Math.abs(i - slide) * 0.36) * seg(t, 0.5, 1); at(g, x, 110, () => { box(g, -145, -44, 290, 88, 44, near > 0.5 ? C.leaf : '#1b3147', near > 0.5 ? 26 : 0); plain(g, name, 0, 15, 300, { size: 42, weight: 700, font: TEXT, align: 'center', colour: near > 0.5 ? '#0d1b14' : C.ivory }); }, { scale: 0.9 + 0.2 * near }); g.globalAlpha = 1; });
+    words(g, 'Read it in\n23 languages.', 1412, 400, t, { size: 72, from: 1.3 });
+    callout(g, see, spot('words', 'voice'), t, 2.1, 99, 'The voice stays', 'only the words change', 1450, 690);
   },
-  board(g, t, time) {
-    fill(g, '#1d3a56'); glow(g, 500, 600, 900, '#5c8fc4', 0.25);
-    head(g, 'Speak once about everyone.', 'A board sorts one recording into private cards.', 110, 190, t, { size: 112, to: 5.4 });
-    head(g, 'When unsure, it holds back.', 'Nobody gets a line until its speaker chooses.', 110, 190, t, { size: 112, from: 5.8, to: 9.3 });
-    head(g, 'Each hears only their part.', 'And nobody learns what the others received.', 110, 190, t, { size: 112, from: 9.7 });
-    face(g, 'Maa', 190, 440, 62, C.gold); plain(g, 'Maa', 280, 430, 300, { size: 40, colour: C.ivory }); voice(g, 282, 468, 260, 40, C.gold, { live: t < 3.4 ? time : -1 });
-    const people: Name[] = ['Meera', 'Kabir', 'Rohan'], lines = [['Your calls make my week.', 0], ['Thank you for the radio.', 1], ['You never forget a birthday.', 2], ['You always make me laugh.', 1]] as const;
-    people.forEach((n, i) => { const k = spring(seg(t, 0.8 + i * 0.15, 1.8 + i * 0.15)), y = 420 + i * 220, mine = lines.filter((_, j) => lines[j]![1] === i && landed(j) >= 1).length; at(g, 1480 + (1 - k) * 700, y, () => { box(g, -300, -95, 640, 190, 28, mine ? C.paper : '#2b4a63', mine ? 30 : 0); face(g, n, -216, 0, 54, FACES[n].voice); if (!mine) plain(g, n, -136, 14, 300, { size: 42, colour: C.ivory }); else lines.forEach(([text, w], j) => { if (w === i && landed(j) >= 1) plain(g, text, -136, (i === 1 && landed(3) >= 1 ? (j === 3 ? 52 : -24) : 14), 480, { size: 35, weight: 700, colour: C.ink, track: -0.02 }); }); if (mine) { const p = 1 - seg(t, 4.4 + i * 0.2, 5.4 + i * 0.2); if (p > 0 && p < 1) { g.strokeStyle = C.gold; g.globalAlpha = p; g.lineWidth = 6; g.beginPath(); g.roundRect(-300 - 40 * (1 - p), -95 - 40 * (1 - p), 640 + 80 * (1 - p), 190 + 80 * (1 - p), 40); g.stroke(); g.globalAlpha = 1; } } }); });
-    function landed(j: number) { return seg(t, j < 3 ? 3.5 + j * 0.3 : 8.9, j < 3 ? 4.4 + j * 0.3 : 9.7); }
-    lines.forEach(([text, w], j) => {
-      const k = out(seg(t, 0.8 + j * 0.4, 1.5 + j * 0.4)), fly = both(landed(j)); if (k <= 0 || fly >= 1) return;
-      const held = j === 3 ? seg(t, 5.7, 6.2) : 0, y0 = mix(560 + j * 112, 640, held), x = mix(-700 + k * 820, 1180, fly), y = mix(y0, 420 + w * 220 - 45, fly) + Math.sin(fly * Math.PI) * 40, colour = j === 3 ? (held > 0 && t < 8.6 ? C.gold : C.ivory) : C.ivory;
-      at(g, x, y, () => { box(g, 0, 0, 640, 90, 20, colour, 22); plain(g, text, 32, 58, 600, { size: 38, weight: 700, colour: C.ink, track: -0.02 }); if (held > 0) at(g, 620, 0, () => { dot(g, 0, 0, 38, '#8a5a12'); plain(g, '?', 0, 17, 60, { size: 50, align: 'center', colour: C.flame }); }, { scale: spring(held) * (1 - seg(t, 8.6, 8.8)) }); }, { turn: -0.08 * Math.sin(fly * Math.PI), scale: 1 - 0.15 * fly });
+  /** A real board: a doubtful line waits until its speaker chooses, and then one person opens a private card. */
+  board(g, t) {
+    const m = (name: string) => middle('sort', name), [hx, hy] = m('line2'), [bx, by] = m('box'), opened = out(seg(t, 7.55, 8.3));
+    if (opened < 1) swing(g, out(seg(t, -0.2, 1.1)), (g) => {
+      const see = view(g, 'sort', t, [[0, 0, 750, 470, 1500], [0.7, 2, 720, 480, 1430], [2.7, 0.9, hx + 60, hy, 1020], [4, 0.8, bx + 130, by, 1240], [6.45, 0.8, 720, 480, 1430]]);
+      [0, 1, 3].forEach((n, i) => { const [x, y, w, h] = spot('sort', `line${n}`), k = seg(t, 0.9 + i * 0.28, 1.9 + i * 0.28); if (k > 0 && k < 1) { const [a, b] = see(x, y), [c, d] = see(x + w, y + h), at = mix(a, c, out(k)); g.save(); g.beginPath(); g.rect(a, b, at - a, d - b); g.clip(); glow(g, at, (b + d) / 2, 260, C.leaf, 0.9 * (1 - k)); g.restore(); } });
+      head(g, 'Speak once\nabout everyone.', 'The app sorts your words\ninto private cards.', 1362, 400, t, { size: 66, to: 2.5 });
+      const told = seg(t, 0.4, 0.9) * (1 - seg(t, 2.4, 2.8)); if (told > 0) { g.save(); g.globalAlpha = told; voice(g, 1364, 680, 440, 110, FACES.Maa.voice, { seed: 5, live: t }); (['Meera', 'Kabir', 'Rohan'] as Name[]).forEach((n, i) => at(g, 1410 + i * 170, 850, () => face(g, n, 0, 0, 52, FACES[n].voice), { scale: spring(seg(t, 1.1 + i * 0.28, 2 + i * 0.28)) })); g.restore(); }
+      callout(g, see, spot('sort', 'line2'), t, 2.95, 3.85, 'Not sure? It waits.', 'nobody gets this line yet', 700, 800);
+      head(g, 'When unsure,\nit holds back.', 'Only the speaker decides\nwho may hear a line.', 1330, 420, t, { size: 82, from: 4.4, to: 6.35 });
+      hand(g, see, t, [[1, [1100, 700]], [1.7, m('voice')], [3.9, m('choose')], [5.3, m('kabir')], [6.3, m('send')]], 6.9);
+      // The line leaves as a lantern.
+      const fly = seg(t, 6.85, 7.75); if (fly > 0) { const [x, y] = see(hx - 200, hy), u = both(fly), px = mix(x, 1190, u), py = mix(y, 520, u) - Math.sin(u * Math.PI) * 240; glow(g, px, py, 260, C.gold, 0.8); box(g, px - 26, py - 34, 52, 68, 18, C.lit, 20); }
     });
-    const ask = seg(t, 6.4, 7.2) * (1 - seg(t, 9, 9.4)); if (ask > 0) { g.globalAlpha = ask; plain(g, 'Maa, who is this for?', 122, 820, 700, { size: 42, weight: 600, font: TEXT, colour: C.ivory }); g.globalAlpha = 1; people.forEach((n, i) => at(g, 180 + i * 180, 920, () => { face(g, n, 0, 0, 58, i === 1 && t > 8.5 ? C.gold : '#ffffff40'); }, { scale: spring(seg(t, 6.6 + i * 0.12, 7.4 + i * 0.12)) * (i === 1 ? 1 + 0.18 * Math.sin(seg(t, 8.4, 8.8) * Math.PI) : 1), alpha: ask })); cursor(g, mix(900, 385, both(seg(t, 7.4, 8.3))), mix(1050, 940, both(seg(t, 7.4, 8.3))), ask); }
+    if (opened <= 0) return;
+    g.save(); g.beginPath(); g.arc(1190, 520, opened * 2100, 0, TAU); g.clip();
+    const c = (name: string) => middle('card', name), see = view(g, 'card', t, [[7, 0, 770, 500, 1500], [8.4, 5, 775, 495, 1450]]);
+    head(g, 'Only Kabir\nopens this.', 'His own lines,\nin Maa’s own voice.', 70, 400, t, { size: 92, from: 8.1, to: 11.4 }); head(g, 'Nobody else\nlearns of it.', 'Each person sees\nonly their own card.', 70, 400, t, { size: 74, from: 11.8 });
+    hand(g, see, t, [[8.6, [1300, 880]], [9.7, c('next')], [11.2, c('voice')]], 12.6);
+    g.restore();
   },
+  /** The real check on a work board. When everything is checked, the cards rise into the night. */
   work(g, t) {
-    fill(g, '#e6ebe9');
-    head(g, 'At work, you\ncheck first.', 'The manager sees every line\nbefore anything is sent.', 110, 400, t, { size: 112, colour: C.ink, soft: C.soft });
-    const k = out(seg(t, 0.2, 1)), sent = seg(t, 3.8, 4.8);
-    at(g, 1330, 560 + (1 - k) * 900, () => {
-      box(g, -430, -400, 860, 800, 34, '#ffffff', 50); plain(g, 'June feedback', -370, -305, 600, { size: 46, colour: C.ink, track: -0.03 });
-      (['Ananya', 'Rohan', 'Kabir', 'Meera'] as Name[]).forEach((n, i) => { const y = -205 + i * 112, c = spring(seg(t, 0.85 + i * 0.45, 1.5 + i * 0.45)); line(g, [[-370, y + 56], [370, y + 56]], '#dfe5e8', 2); face(g, n, -330, y, 34); plain(g, ['Your demo won the room.', 'Clear notes, every week.', 'You calmed a hard call.', 'You trained two of us.'][i]!, -270, y + 13, 600, { size: 34, weight: 600, colour: C.ink, font: TEXT }); at(g, 340, y, () => { dot(g, 0, 0, 27, C.leaf); line(g, [[-11, 1], [-3, 10], [12, -9]], '#fff', 6); }, { scale: c }); });
-      const press = 1 - 0.07 * Math.sin(seg(t, 3.4, 3.8) * Math.PI); at(g, 0, 305, () => { box(g, -370, -48, 740, 96, 48, sent > 0 ? C.leaf : C.green, 16); plain(g, sent > 0 ? 'Sent' : 'Send all', 0, 15, 500, { size: 42, align: 'center', weight: 700, font: TEXT, colour: sent > 0 ? '#0d1b14' : C.ivory }); }, { scale: spring(seg(t, 2.6, 3.3)) * press });
-      cursor(g, mix(520, 120, both(seg(t, 2.5, 3.4))), mix(520, 320, both(seg(t, 2.5, 3.4))), seg(t, 2.4, 2.7) * (1 - seg(t, 4.2, 4.6)));
-      for (let i = 0; i < 4; i++) { const u = seg(t, 3.75 + i * 0.12, 5.1 + i * 0.12); if (u > 0 && u < 1) at(g, mix(0, [-1500, -500, 500, 900][i]!, u), 305 - Math.sin(u * 2) * (700 + i * 110), () => { box(g, -60, -40, 120, 80, 8, C.gold, 20); line(g, [[-60, -40], [0, 8], [60, -40]], C.ink, 5); }, { turn: u * (i - 1.5) }); }
+    const m = (name: string) => middle('send', name), draw = (g: G) => view(g, 'send', t, [[0, 0, 750, 440, 1500], [0.4, 1.2, 730, 560, 1460], [4.1, 1.5, 750, 500, 1500]]);
+    if (t < 1) { swing(g, out(seg(t, -0.2, 0.95)), draw, -1); return; }
+    const see = draw(g);
+    [0, 1, 2, 3].forEach((n) => { const k = seg(t, 1.1 + n * 0.55, 1.9 + n * 0.55); if (k > 0 && k < 1) { const [x, y] = see(...m(`check${n}`)); glow(g, x + 200, y - 60, 420, C.leaf, 0.55 * (1 - k)); } });
+    head(g, 'At work, you\ncheck first.', 'The manager sees every card\nbefore anyone gets it.', 1385, 400, t, { size: 82, from: 1, to: 3.7 }); head(g, 'Then it\ngoes out.', 'To each person alone,\nand never shared.', 1385, 400, t, { size: 104, from: 4.4 });
+    hand(g, see, t, [[1, [260, 700]], ...[0, 1, 2, 3].map((n): [number, readonly [number, number]] => [1.1 + n * 0.55, m(`check${n}`)]), [3.9, m('send')]], 4.6);
+    const [x, y] = see(...m('send')), who: Name[] = ['Ananya', 'Rohan', 'Kabir', 'Meera'];
+    who.forEach((n, i) => {
+      const u = seg(t, 4 + i * 0.16, 6.9 + i * 0.16); if (u <= 0 || u >= 1) return; const e = out(u * 0.55), px = mix(x, 250 + i * 330, e) + Math.sin(t * 2 + i) * 18, py = mix(y, -160, u ** 1.15);
+      for (let k = 1; k < 9; k++) { g.globalAlpha = 0.4 * (1 - k / 9); dot(g, px - Math.sin(t * 2 + i - k * 0.2) * 10, py + k * 22, 7 - k * 0.6, C.lit); } g.globalAlpha = 1;
+      glow(g, px, py, 230, C.gold, 0.6); at(g, px, py, () => { box(g, -92, -62, 184, 124, 12, C.paper, 30); line(g, [[-88, -56], [0, 14], [88, -56]], '#c9bfa6', 4); face(g, n, 0, 8, 32, C.leaf); }, { turn: Math.sin(t * 1.7 + i) * 0.1, scale: spring(seg(u, 0, 0.3)) });
     });
   },
-  day(g, t, time) {
-    const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, '#2a2450'); sky.addColorStop(0.6, '#5b4a78'); sky.addColorStop(1, '#a5768a'); fill(g, sky); stars(g, t, 110, 0.6);
-    const b = both(seg(t, 4.6, 5.5)), c = both(seg(t, 9.4, 10.3));
-    head(g, 'Our Day.', 'Tell your day, and choose\nwho may hear it.', 110, 400, t, { size: 160, to: 4.5 });
-    head(g, 'Play all.', 'Every voice from today,\none after another.', 110, 400, t, { size: 160, from: 5, to: 9.3 });
-    head(g, 'Ask the\nright thing.', 'One question, made only\nfrom what was said.', 110, 400, t, { size: 124, from: 9.8 });
-    if (b < 1) phone(g, 1360, 560 + (1 - spring(seg(t, 0.2, 1.3))) * 1100 - b * 1300, 520, 880, 0.02, () => {
-      face(g, 'Rohan', 0, -285, 62, FACES.Rohan.voice); voice(g, -150, -170, 300, 70, C.leaf, { live: t < 1.6 ? time : -1, gap: 11 }); plain(g, 'Who can hear this?', 0, -70, 460, { size: 40, align: 'center', colour: C.ivory, track: -0.03 });
-      (['Maa', 'Ananya', 'Papa'] as Name[]).forEach((n, i) => { const y = 5 + i * 105, on = i === 0 && t > 2.4; box(g, -215, y - 44, 430, 88, 22, on ? C.leaf : '#ffffff18'); face(g, n, -162, y, 30); plain(g, n, -112, y + 12, 300, { size: 34, weight: 700, font: TEXT, colour: on ? '#0d1b14' : C.ivory }); if (on) at(g, 168, y, () => line(g, [[-13, 1], [-4, 11], [14, -10]], '#0d1b14', 7), { scale: spring(seg(t, 2.4, 3)) }); });
-      at(g, 0, 350, () => { lock(g, -170, 0, 1.1, C.gold); plain(g, 'Nobody else knows.', -128, 12, 400, { size: 33, weight: 600, font: TEXT, colour: C.gold }); }, { scale: spring(seg(t, 3, 3.8)) });
-    });
-    if (b > 0 && c < 1) at(g, 1340, 560 + (1 - b) * 1100 - c * 1300, () => {
-      box(g, -430, -370, 860, 740, 40, C.paper, 50); plain(g, 'Today', -365, -275, 400, { size: 54, colour: C.ink, track: -0.03 }); play(g, 335, -290, 46, C.green, C.paper);
-      ([['Ananya', 'The class play'], ['Rohan', 'The last-minute goal'], ['Kabir', 'A new friend']] as [Name, string][]).forEach(([n, s], i) => { const y = -120 + i * 170, u = seg(t, 5.6 + i * 1.4, 7 + i * 1.4), on = u > 0 && u < 1; box(g, -385, y - 72, 770, 144, 26, on ? '#d5ebd9' : '#ece6d8'); face(g, n, -310, y, 46 + (on ? 4 : 0), on ? C.leaf : undefined); plain(g, s, -235, y - 12, 500, { size: 38, colour: C.ink, track: -0.03 }); voice(g, -235, y + 32, 560, 42, C.green, { seed: i + 3, done: u, rest: '#bcc9c2', gap: 11, live: on ? time : -1 }); });
-    });
-    if (c > 0) { at(g, 1340, 400 + (1 - c) * 1000, () => { box(g, -470, -120, 940, 230, 34, C.paper, 44); face(g, 'Rohan', -380, -5, 56, C.leaf); plain(g, '“I scored in the very last minute.”', -290, 12, 720, { size: 46, weight: 700, colour: C.ink, lead: 1.2, track: -0.025 }); }); const k = spring(seg(t, 10.8, 11.8)); at(g, 1390, 730, () => { box(g, -420, -110, 840, 220, 34, C.gold, 44); plain(g, 'Ask Rohan', -365, -38, 400, { size: 34, weight: 600, font: TEXT, colour: '#5a3d06' }); plain(g, 'What happened in that last minute?', -365, 22, 760, { size: 48, weight: 800, colour: '#2b1d03', lead: 1.15, track: -0.03 }); }, { scale: k }); if (k > 0) line(g, [[1000, 512], [1000, 730]], C.gold, 6, out(seg(t, 10.5, 11))); }
+  /** Our Day, on the app's real screens: the choice, Play all, and the question to ask. */
+  day(g, t) {
+    const h = (name: string) => middle('hears', name), d = (name: string) => middle('today', name), b = out(seg(t, 4.6, 5.4));
+    if (b < 1) {
+      const see = view(g, 'hears', t, [[0, 0, 740, 450, 1480], [1, 0.9, 790, 410, 1080], [3.7, 0.9, 760, 440, 980]]);
+      shade(g, 0, H, 0, H - 380, 0.95 * (1 - seg(t, 1, 1.4)));
+      words(g, 'Our Day.', 110, 990, t, { size: 130, from: 0.1, to: 1.05 }); words(g, 'Tell your day, and choose who may hear it.', 1810, 984, t, { size: 40, font: TEXT, weight: 500, align: 'right', colour: C.mint, from: 0.25, to: 1.05 });
+      callout(g, see, spot('hears', 'private'), t, 2.4, 4.4, 'Nobody else knows', 'not even that the story exists', 1290, 560);
+      hand(g, see, t, [[0.8, [900, 760]], [1.8, h('maa')], [3.5, h('save')]], 4.3);
+    }
+    if (b <= 0) return;
+    g.save(); g.beginPath(); g.arc(560, 800, b * 2200, 0, TAU); g.clip();
+    const [, ay] = d('ask'), see = view(g, 'today', t, [[4, 0, 750, 440, 1500], [6.1, 2.8, 735, 520, 1470], [9, 1.3, 735, ay - 130, 1430], [11, 3, 735, ay - 110, 1380]]);
+    head(g, 'Play all.', 'Every voice from today,\none after another.', 1385, 400, t, { size: 118, from: 5.1, to: 8.8 });
+    const n = Math.min(2, Math.floor((t - 5.8) / 1.3)), heard = seg(t, 5.9, 6.3) * (1 - seg(t, 8.7, 9.1));
+    if (n >= 0 && heard > 0) { const who = (['Ananya', 'Kabir', 'Rohan'] as Name[]); g.save(); g.globalAlpha = heard; voice(g, 1392, 700, 440, 150, FACES[who[n]!].voice, { seed: n + 2, live: t }); who.forEach((name, i) => at(g, 1446 + i * 165, 880, () => face(g, name, 0, 0, 54, i === n ? C.leaf : '#2b4a63'), { scale: i === n ? 1 + 0.2 * spring(seg(t, 5.8 + i * 1.3, 6.6 + i * 1.3)) : 1 })); g.restore(); }
+    head(g, 'Ask the\nright thing.', 'One gentle question,\nready for dinner.', 1400, 330, t, { size: 92, from: 9.9 });
+    callout(g, see, spot('today', 'said'), t, 11.2, 99, 'Made only from his words', 'the app never invents a reason', 760, 930);
+    hand(g, see, t, [[5.1, [700, 700]], [5.8, d('play')]], 6.8);
+    g.restore();
   },
   small(g, t, time) {
     fill(g, C.ivory);
@@ -294,10 +353,6 @@ const SCENES: Record<SceneId, Scene> = {
 function phone(g: G, x: number, y: number, w: number, h: number, turn: number, screen: () => void) {
   at(g, x, y, () => { box(g, -w / 2, -h / 2, w, h, 52, '#0a121c', 50); box(g, -w / 2 + 12, -h / 2 + 12, w - 24, h - 24, 42, '#1b2c3d'); box(g, -46, -h / 2 + 26, 92, 20, 10, '#0a121c'); screen(); }, { turn });
 }
-/** Saathi: a ball of dots that breathes with the voice. */
-function note(g: G, x: number, y: number, w: number, h: number, colour: string, turn: number, u: number, pin: string, paint: () => void) {
-  const k = out(u); at(g, x, y - (1 - k) * 60, () => { box(g, -w / 2, -h / 2, w, h, 4, colour, 30); paint(); dot(g, 3, -h / 2 + 7, 15, '#0003'); dot(g, 0, -h / 2 + 2, 15, pin); dot(g, -5, -h / 2 - 3, 5, '#fff8'); }, { turn: turn + (1 - k) * 0.12, scale: 1.35 - 0.35 * k, alpha: seg(u, 0, 0.3) });
-}
 function lock(g: G, x: number, y: number, s: number, colour: string) {
   at(g, x, y, () => { g.strokeStyle = colour; g.lineWidth = 5; g.beginPath(); g.moveTo(-10, -2); g.lineTo(-10, -11); g.arc(0, -11, 10, Math.PI, 0); g.lineTo(10, -2); g.stroke(); box(g, -17, -3, 34, 26, 6, colour); }, { scale: s });
 }
@@ -312,8 +367,8 @@ function cursor(g: G, x: number, y: number, alpha: number) {
 type Way = { kind: 'cut' } | { kind: 'iris'; x: number; y: number } | { kind: 'rise' } | { kind: 'sweep'; bands: string[] };
 const WAYS: Record<SceneId, Way> = {
   dark: { kind: 'cut' }, quotes: { kind: 'cut' }, sky: { kind: 'cut' }, logo: { kind: 'iris', x: 576, y: 432 }, ways: { kind: 'rise' }, alone: { kind: 'iris', x: 380, y: 515 }, paper: { kind: 'sweep', bands: [C.mint, C.sky] },
-  proof: { kind: 'rise' }, missed: { kind: 'iris', x: 1625, y: 520 }, book: { kind: 'sweep', bands: ['#f6df8e', '#f3c3c1', '#b9d3e4'] }, photos: { kind: 'rise' }, languages: { kind: 'iris', x: W / 2, y: 640 }, board: { kind: 'sweep', bands: [C.mint, C.gold] },
-  work: { kind: 'rise' }, day: { kind: 'sweep', bands: [C.gold, C.rose, '#5b4a78'] }, small: { kind: 'iris', x: 1390, y: 730 }, nevers: { kind: 'rise' }, end: { kind: 'iris', x: 1500, y: 350 },
+  proof: { kind: 'rise' }, missed: { kind: 'iris', x: 1625, y: 520 }, book: { kind: 'sweep', bands: ['#f6df8e', '#f3c3c1', '#b9d3e4'] }, photos: { kind: 'rise' }, languages: { kind: 'iris', x: W / 2, y: 640 }, board: { kind: 'sweep', bands: [C.leaf, C.steel] },
+  work: { kind: 'rise' }, day: { kind: 'sweep', bands: [C.mint, C.leaf, C.steel] }, small: { kind: 'iris', x: 700, y: 800 }, nevers: { kind: 'rise' }, end: { kind: 'iris', x: 1500, y: 350 },
 };
 const LAST = 0.62;
 
