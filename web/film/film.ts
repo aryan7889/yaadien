@@ -2,7 +2,7 @@
 import '@fontsource-variable/hanken-grotesk';
 import '@fontsource-variable/red-hat-display';
 import '../src/styles/tokens.css';
-import { load, frame } from './scenes.ts';
+import { load, frame, prepare } from './scenes.ts';
 import { FPS, LENGTH, SCENES } from './timing.ts';
 
 const canvas = document.querySelector('canvas')!, g = canvas.getContext('2d')!, ask = new URLSearchParams(location.search), to = ask.get('to');
@@ -12,6 +12,7 @@ await load(document.querySelector('.tale')!);
 if (to) {
   // Frame by frame to the script on this computer, so nothing is ever skipped.
   const send = async (time: number, n: number) => {
+    await prepare(time);
     frame(g, time, SCENES);
     const picture = await new Promise<Blob>((r) => canvas.toBlob((b) => r(b!), 'image/jpeg', 0.95));
     await fetch(`${to}/${ask.get('part')}/${n}`, { method: 'POST', mode: 'no-cors', body: picture.slice(0, picture.size, 'text/plain') });
@@ -24,6 +25,6 @@ if (to) {
   } catch (e) { await fetch(`${to}/${ask.get('part')}/error`, { method: 'POST', mode: 'no-cors', body: String(e instanceof Error ? e.stack : e) }); }
 } else {
   const start = performance.now() - Number(ask.get('t') ?? 0) * 1000;
-  const tick = () => { frame(g, ((performance.now() - start) / 1000) % LENGTH, SCENES); requestAnimationFrame(tick); };
-  tick();
+  const tick = async () => { const time = ((performance.now() - start) / 1000) % LENGTH; await prepare(time); frame(g, time, SCENES); requestAnimationFrame(tick); };
+  void tick();
 }

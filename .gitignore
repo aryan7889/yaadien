@@ -16,3 +16,4 @@ __pycache__/
 
 # The app database and family photos
 /data/
+web/film/plates/

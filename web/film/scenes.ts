@@ -3,8 +3,9 @@ import boat from '../src/data/media/houseboat.svg';
 import train from '../src/data/media/station.svg';
 import hills from '../src/data/media/tea-hills.svg';
 import { draw, readInk } from '../src/tale/draw.ts';
-import { at, both, box, C, chip, clamp, dice, dot, face, FACES, fill, glow, HAND, head, line, mix, out, plain, play, seg, spring, stars, TAU, TEXT, voice, words, type G, type Name } from './kit.ts';
-import { H, startOf, W, type SceneId } from './timing.ts';
+import { at, both, box, C, chip, clamp, dice, dot, face, FACES, fill, glow, head, line, mix, out, plain, play, seg, spring, stars, TAU, TEXT, voice, words, type G, type Name } from './kit.ts';
+import { PLATES, SPOTS } from './plates.ts';
+import { FPS, H, SCENES as list, startOf, W, type SceneId } from './timing.ts';
 
 let ink: ReturnType<typeof readInk>;
 const pictures: HTMLImageElement[] = [];
@@ -17,7 +18,26 @@ export async function load(el: Element) {
   draw(home.getContext('2d')!, { W: 900, H: 640, s: 17.9, time: 3, ink });
 }
 const city = (g: G, s: number, time: number) => { draw(g, { W, H, s, time, ink }); g.setTransform(1, 0, 0, 1, 0, 0); };
-function photo(g: G, n: number, x: number, y: number, w: number, h: number) {
+/** Pictures of the app's own pages, made by plates.mjs. */
+const plates = new Map<string, HTMLImageElement>();
+type PlateId = keyof typeof PLATES;
+const plateAt = (id: PlateId, t: number) => { const s = list.find((x) => x.id === id)!; return `${id}/${clamp(Math.round((t + 0.5) * FPS), 0, Math.round((s.to - s.from) * FPS) + 59)}`; };
+/** Loads what one moment needs. Old pictures are let go, because each is large. */
+export async function prepare(time: number) {
+  await Promise.all(list.filter((s) => s.id in PLATES && time > s.from - 0.5 && time < s.to + 0.5).map(async (s) => {
+    const key = plateAt(s.id as PlateId, time - s.from); if (plates.has(key)) return;
+    const image = new Image(); image.src = `/film/plates/${key}.jpg`; await image.decode();
+    if (plates.size > 4) plates.delete(plates.keys().next().value!); plates.set(key, image);
+  }));
+}
+/** Shows the app through a camera: how much of its width is seen, the middle of that, and the lower edge. Gives back where a place in the app is on the screen. */
+function plate(g: G, id: PlateId, t: number, wide: number, middle: number, bottom: number) {
+  const image = plates.get(plateAt(id, t)), { scale } = PLATES[id], tall = (wide * H) / W, x = middle - wide / 2, y = bottom - tall;
+  g.imageSmoothingQuality = 'high'; if (image) g.drawImage(image, x * scale, y * scale, wide * scale, tall * scale, 0, 0, W, H);
+  return (px: number, py: number) => [((px - x) / wide) * W, ((py - y) / tall) * H] as const;
+}
+
+export function photo(g: G, n: number, x: number, y: number, w: number, h: number) {
   const p = n === 3 ? home : pictures[n % 3]!, k = Math.max(w / 900, h / 640), sw = w / k, sh = h / k;
   g.drawImage(p, (900 - sw) / 2, n === 3 ? 640 - sh : (640 - sh) / 2, sw, sh, x, y, w, h);
 }
@@ -88,28 +108,12 @@ const SCENES: Record<SceneId, Scene> = {
       });
     });
   },
-  paper(g, t, time) {
-    fill(g, '#33506a'); glow(g, 300, 100, 900, '#7fb4d6', 0.25);
-    const k = out(seg(t, 0, 0.9));
-    at(g, 1220, 560 + (1 - k) * 900, () => {
-      box(g, -580, -470, 1160, 1100, 10, C.paper, 50); for (let i = 0; i < 9; i++) line(g, [[-580, -250 + i * 96], [580, -250 + i * 96]], '#c9d8e2', 2); line(g, [[-460, -470], [-460, 640]], '#b5d3c3', 3);
-      box(g, -110, -496, 220, 50, 3, '#b4d4c3d8');
-      face(g, 'Meera', -380, -370, 42); plain(g, 'Meera', -318, -354, 400, { size: 42 });
-      const all = 'We went up to the roof and counted the stars. Then somebody began to sing downstairs.'.split(' '), told = t < 5 ? (t - 0.9) / 0.27 : 40;
-      let x = -420, y = -168, px = -420, py = -168; g.save(); g.font = `600 53px ${HAND}`; g.fillStyle = '#27407a';
-      all.forEach((w, i) => {
-        const ww = g.measureText(`${w} `).width; if (x + ww > 560) { x = -420; y += 96; }
-        const u = clamp(told - i); if (u > 0) { g.save(); g.beginPath(); g.rect(x - 8, y - 80, (ww + 8) * u, 120); g.clip(); g.fillText(w, x, y); g.restore(); px = x + ww * u; py = y; }
-        x += ww;
-      }); g.restore();
-      if (t > 0.8 && t < 5.4) at(g, px, py - 4 + Math.sin(time * 26) * 7, () => { g.fillStyle = C.green; g.beginPath(); g.moveTo(0, 0); g.lineTo(26, -44); g.lineTo(158, -236); g.lineTo(196, -212); g.lineTo(58, -24); g.closePath(); g.fill(); g.fillStyle = '#aebac0'; g.beginPath(); g.moveTo(0, 0); g.lineTo(24, -42); g.lineTo(56, -22); g.closePath(); g.fill(); }, { alpha: 1 - seg(t, 5, 5.4) });
-      // Saathi and the question
-      const s = spring(seg(t, 5.1, 6.1));
-      at(g, -330, 330, () => orb(g, 0, 0, 92, time), { scale: s });
-      at(g, -200, 330, () => { box(g, 0, -72, 670, 144, 34, '#dcebe2'); g.fillStyle = '#dcebe2'; g.beginPath(); g.moveTo(8, -20); g.lineTo(-34, 6); g.lineTo(8, 26); g.fill(); plain(g, 'What were they singing?', 48, 19, 700, { size: 50, colour: '#1f4a38', track: -0.03 }); }, { scale: spring(seg(t, 5.5, 6.5)) });
-    }, { turn: 0.012 });
-    head(g, 'Just\nspeak.', 'Your words appear\nas you say them.', 90, 400, t, { size: 150, to: 4.7 });
-    head(g, 'Saathi\nasks.', 'Go quiet, and one gentle\nquestion helps you on.', 90, 400, t, { size: 150, from: 5.2 });
+  /** The app's real recording page. The camera comes closer while the pen writes, and goes back for Saathi's question. */
+  paper(g, _, time) {
+    const t = time - startOf('paper'), near = both(seg(t, 2.1, 3.2)) * (1 - both(seg(t, 4.7, 5.7)));
+    plate(g, 'paper', t, mix(mix(1440, 1400, seg(t, 5.7, 9.6)), 1040, near), 740, mix(832, 648, near));
+    const say = (title: string, about: string, from: number, to?: number) => { words(g, title, 110, 1026, t, { size: 104, from, to }); words(g, about, 1810, 1014, t, { size: 38, font: TEXT, weight: 500, align: 'right', colour: '#a9c0cf', track: 0, from: from + 0.2, to }); };
+    say('Just speak.', 'Your words appear as you say them.', 0.15, 1.7); say('Saathi asks.', 'Go quiet, and one gentle question helps you on.', 5.6);
   },
   proof(g, t) {
     fill(g, C.night); stars(g, t, 90, 0.35);
@@ -156,31 +160,16 @@ const SCENES: Record<SceneId, Scene> = {
     note(g, 1250, 875, 480, 200, '#f3c3c1', -0.02, seg(t, 8.9, 9.5), '#2f6fb8', () => { chip(g, 'Meera', -200, -40, 28, '#2b221b'); plain(g, '“No, it was past ten.”', -200, 48, 460, { size: 40, weight: 600, colour: '#2b221b', track: -0.02 }); });
     g.restore();
   },
-  book(g, t, time) {
-    fill(g, '#23305a'); glow(g, 1250, 540, 1000, '#7f8fd6', 0.25); stars(g, t, 60, 0.35);
-    head(g, 'It becomes\na postcard.', 'A scrapbook of your story,\nwith real voices inside.', 100, 420, t, { size: 104, to: 5.6 });
-    head(g, 'Keep it\nforever.', 'Save every postcard as a PDF.', 100, 420, t, { size: 124, from: 6.1 });
-    const k = spring(seg(t, 0.1, 1.2)), open = both(seg(t, 1.3, 2.3)), pw = 480, ph = 680, cx = mix(1330 - pw / 2, 1330, open), top = 200 + (1 - k) * 1000;
-    const pages: ((x: number) => void)[] = [
-      (x) => { box(g, x, top, pw, ph, 8, C.green); g.fillStyle = '#ffffff14'; for (let i = 0; i < 8; i++) g.fillRect(x + i * 64, top, 20, ph); print(g, 3, x + pw / 2, top + 280, 360, -0.03, { tape: C.gold }); plain(g, 'The night the lights went out', x + pw / 2, top + 535, 420, { size: 44, align: 'center', colour: C.paper, lead: 1.1, track: -0.03 }); },
-      (x) => { sheet(x, '#f7f3e8'); print(g, 0, x + 190, top + 170, 280, -0.05, { tape: C.leaf }); print(g, 1, x + 300, top + 390, 280, 0.05, { tape: C.rose }); plain(g, 'Up on the roof', x + 50, top + 610, 400, { size: 38, font: HAND, weight: 600, colour: '#27407a' }); },
-      (x) => { sheet(x, '#fbeeb4'); lineOf(x, 90, 'Meera', 'We counted stars from the roof.', seg(t, 2.6, 4)); lineOf(x, 290, 'Kabir', 'Someone was singing.', 0); lineOf(x, 470, 'Papa', 'A torch in my teeth!', 0); },
-      (x) => { sheet(x, '#dfe9f1'); print(g, 2, x + 240, top + 200, 360, 0.03, { tape: C.gold }); plain(g, 'Nana’s song', x + 60, top + 430, 400, { size: 42, font: HAND, weight: 600, colour: '#a5372a' }); lineOf(x, 480, 'Nani', 'He thought nobody could hear.', seg(t, 4.9, 8)); },
-      (x) => { sheet(x, '#f7f3e8'); print(g, 3, x + 240, top + 210, 350, -0.03, { tape: C.leaf }); for (let i = 0; i < 5; i++) star(g, x + 80 + i * 80, top + 480 + (i % 2) * 40, 26, [C.gold, C.leaf, C.sky][i % 3]!, i); plain(g, 'Two hundred and one', x + 60, top + 620, 420, { size: 35, font: HAND, weight: 600, colour: '#27407a' }); },
-    ];
-    const sheet = (x: number, colour: string) => box(g, x, top, pw, ph, 8, colour);
-    const lineOf = (x: number, y: number, n: Name, text: string, part: number) => { chip(g, n, x + 46, top + y, 26, C.ink); play(g, x + pw - 70, top + y, 26, C.green, C.paper, part); plain(g, text, x + 46, top + y + 76, 390, { size: 35, weight: 600, colour: C.ink, lead: 1.2, track: -0.02 }); };
-    const turn2 = both(seg(t, 3.8, 4.8)), float = Math.sin(time) * 6;
-    g.save(); g.translate(0, float); g.shadowColor = '#0008'; g.shadowBlur = 60; g.fillStyle = '#111a38'; g.fillRect(cx - (open > 0.5 ? pw : 0), top + 14, open > 0.5 ? pw * 2 : pw, ph); g.shadowBlur = 0;
-    const half = (u: number, right: () => void, left: () => void) => { // one leaf that turns over the middle
-      const front = u < 0.5, w = Math.abs(Math.cos(u * Math.PI)); g.save(); g.translate(cx, 0); g.transform(front ? w : w, (front ? -1 : 1) * Math.sin(u * Math.PI) * 0.16, 0, 1, 0, 0); g.translate(-cx, 0); if (front) right(); else left(); g.fillStyle = `rgba(20,20,50,${Math.sin(u * Math.PI) * 0.35})`; g.fillRect(front ? cx : cx - pw, top, pw, ph); g.restore();
-    };
-    if (open > 0) pages[turn2 > 0 ? 4 : 2]!(cx);
-    if (open >= 1) pages[1]!(cx - pw);
-    if (open < 1) half(open, () => pages[0]!(cx), () => pages[1]!(cx - pw)); else if (turn2 < 1) { if (turn2 > 0 || t < 3.9) half(turn2, () => pages[2]!(cx), () => pages[3]!(cx - pw)); } else pages[3]!(cx - pw);
-    if (open > 0.5) { const s = g.createLinearGradient(cx - 50, 0, cx + 50, 0); s.addColorStop(0, '#0000'); s.addColorStop(0.5, '#0004'); s.addColorStop(1, '#0000'); g.fillStyle = s; g.fillRect(cx - 50, top, 100, ph); }
-    g.restore();
-    const d = spring(seg(t, 6.5, 7.4)); at(g, 270, 720, () => { box(g, -170, -44, 340, 88, 44, C.leaf, 24); line(g, [[-108, -18], [-108, 12]], '#0d1b14', 6); line(g, [[-122, 0], [-108, 14], [-94, 0]], '#0d1b14', 6); line(g, [[-126, 24], [-90, 24]], '#0d1b14', 6); plain(g, 'Download', -62, 14, 300, { size: 40, weight: 700, font: TEXT, colour: '#0d1b14' }); }, { scale: d * (1 - 0.08 * Math.sin(seg(t, 7.9, 8.2) * Math.PI)) });
+  /** The app's real postcard. A cursor turns its pages, plays a voice and saves it. */
+  book(g, _, time) {
+    const t = time - startOf('book'), see = plate(g, 'book', t, 1600, 840, 930);
+    head(g, 'It becomes\na postcard.', 'A scrapbook of\nyour story, with\nreal voices inside.', 64, 350, t, { size: 72, to: 5.6 });
+    head(g, 'Keep it\nforever.', 'Save every postcard\nas a PDF.', 64, 350, t, { size: 92, from: 6.1 });
+    const stops: [number, readonly [number, number]][] = [[0.3, [1500, 1000]], [1.4, SPOTS.next], [2.7, SPOTS.voice], [3.9, SPOTS.next], [7.9, SPOTS.download], [99, SPOTS.download]];
+    const n = stops.findLastIndex(([s]) => t >= s); if (n < 0) return;
+    const [was, a] = stops[n]!, [then, b] = stops[Math.min(n + 1, stops.length - 1)]!, u = both(seg(t, Math.max(was + 0.35, then - 1), then - 0.12)), [x, y] = see(mix(a[0], b[0], u), mix(a[1], b[1], u));
+    if (n > 0 && t < was + 0.5) { const [cx, cy] = see(...a), k = seg(t, was, was + 0.5); g.strokeStyle = C.lit; g.lineWidth = 5 * (1 - k); g.beginPath(); g.arc(cx, cy, 20 + 60 * out(k), 0, TAU); g.stroke(); }
+    cursor(g, x, y, seg(t, 0.3, 0.7));
   },
   photos(g, t, time) {
     fill(g, '#d9e6ea');
@@ -306,13 +295,6 @@ function phone(g: G, x: number, y: number, w: number, h: number, turn: number, s
   at(g, x, y, () => { box(g, -w / 2, -h / 2, w, h, 52, '#0a121c', 50); box(g, -w / 2 + 12, -h / 2 + 12, w - 24, h - 24, 42, '#1b2c3d'); box(g, -46, -h / 2 + 26, 92, 20, 10, '#0a121c'); screen(); }, { turn });
 }
 /** Saathi: a ball of dots that breathes with the voice. */
-function orb(g: G, x: number, y: number, r: number, time: number) {
-  for (let i = 0; i < 260; i++) {
-    const v = 1 - (2 * (i + 0.5)) / 260, a = i * 2.39996 + time * 0.8, ring = Math.sqrt(1 - v * v), wave = 1 + 0.13 * Math.sin(v * 7 + time * 3.2) * Math.sin(a * 2), z = Math.sin(a) * ring;
-    g.globalAlpha = 0.3 + 0.7 * (z + 1) / 2; dot(g, x + Math.cos(a) * ring * r * wave, y + v * r * wave, 2 + (z + 1) * 1.7, v > 0 ? '#3b8262' : '#35597a');
-  }
-  g.globalAlpha = 1;
-}
 function note(g: G, x: number, y: number, w: number, h: number, colour: string, turn: number, u: number, pin: string, paint: () => void) {
   const k = out(u); at(g, x, y - (1 - k) * 60, () => { box(g, -w / 2, -h / 2, w, h, 4, colour, 30); paint(); dot(g, 3, -h / 2 + 7, 15, '#0003'); dot(g, 0, -h / 2 + 2, 15, pin); dot(g, -5, -h / 2 - 3, 5, '#fff8'); }, { turn: turn + (1 - k) * 0.12, scale: 1.35 - 0.35 * k, alpha: seg(u, 0, 0.3) });
 }

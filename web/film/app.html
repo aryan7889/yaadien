@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+  <head><meta charset="UTF-8" /><title>The app, for the film</title>
+    <script>
+      // The page's clock stands still until the script moves it, so that every frame of the film can be photographed in peace.
+      (() => {
+        const frame = requestAnimationFrame.bind(window), later = setTimeout.bind(window), timers = new Map(), calls = new Map(), seen = new WeakMap();
+        let now = 1000, id = 1;
+        performance.now = () => now;
+        window.requestAnimationFrame = (f) => (calls.set(++id, f), id);
+        window.cancelAnimationFrame = (n) => calls.delete(n);
+        const add = (f, ms = 0, every = 0) => (timers.set(++id, { f, at: now + ms, every }), id);
+        window.setTimeout = (f, ms) => add(f, ms); window.setInterval = (f, ms) => add(f, ms, ms);
+        window.clearTimeout = window.clearInterval = (n) => timers.delete(n);
+        const animations = () => document.getAnimations().forEach((a) => {
+          if (!seen.has(a)) { a.pause(); seen.set(a, now - (Number(a.currentTime) || 0)); }
+          const at = now - seen.get(a), end = Number(a.effect.getComputedTiming().endTime);
+          if (at >= end) a.finish(); else a.currentTime = at;
+        });
+        window.settle = (n = 2) => new Promise((done) => { const wait = (k) => (k ? frame(() => later(() => wait(k - 1), 0)) : done()); wait(n); });
+        window.step = async (ms) => {
+          now += ms;
+          for (const [n, t] of [...timers]) if (timers.has(n) && t.at <= now) { if (t.every) t.at += t.every; else timers.delete(n); t.f(); }
+          const due = [...calls.values()]; calls.clear(); due.forEach((f) => f(now));
+          await window.settle(1); animations();
+        };
+        window.realLater = later;
+      })();
+    </script>
+    <style>::-webkit-scrollbar, body > div:not(#root) { display: none; } /* also the tools that packages add while developing */</style>
+  </head>
+  <body><div id="root"></div><div class="tale" hidden></div><script type="module" src="./app.tsx"></script></body>
+</html>
