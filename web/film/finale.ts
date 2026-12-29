@@ -123,7 +123,7 @@ export function small(g: G, t: number, time: number) {
 
 /* ---------- four promises ---------- */
 /** A real voice: threads of warm light that never repeat. */
-function thread(g: G, x0: number, x1: number, y: number, time: number, loud: number, colour: string) {
+export function thread(g: G, x0: number, x1: number, y: number, time: number, loud: number, colour: string) {
   if (x1 <= x0) return; g.save(); g.globalCompositeOperation = 'lighter'; g.lineJoin = 'round'; g.strokeStyle = colour;
   for (let k = 0; k < 7; k++) { g.globalAlpha = k ? 0.34 : 1; g.lineWidth = k ? 3 : 6; g.beginPath(); for (let x = x0; x <= x1; x += 8) { const u = (x - x0) / 1500, a = Math.min(1, (x - x0) / 220) * (0.3 + 0.7 * Math.abs(Math.sin(u * 9 + time * 0.7) * Math.sin(u * 23 - time))), v = y + Math.sin(u * 62 - time * 5 + k * 0.5) * a * loud * (1 - k * 0.1); if (x === x0) g.moveTo(x, v); else g.lineTo(x, v); } g.stroke(); }
   g.restore();

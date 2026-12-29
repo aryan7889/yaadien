@@ -66,7 +66,7 @@ An optional recording screen in `src/pixel`, off by default. Turn it on from the
 
 ## The film
 
-`film/` makes the video that explains the project: `timing.ts` is the clock (scenes in bars of music), `scenes.ts` and `finale.ts` (its last part) what is seen, `kit.ts` the
+`film/` makes the video that explains the project: `timing.ts` is the clock (scenes in bars of music), `scenes.ts`, `opening.ts` (the problem) and `finale.ts` (the last part) what is seen, `kit.ts` the
 parts, `music.mjs` the sound, made from numbers. People and words in it are made up, and there is no speaking voice on purpose.
 
 - Watch it while working, without sound: `npx vite --port 5199`, then `/film/index.html?t=60` starts at one minute.
@@ -74,6 +74,7 @@ parts, `music.mjs` the sound, made from numbers. People and words in it are made
   which is never committed. It took 51 minutes at 60 pictures a second.
 - `node film/render.mjs ../output/film 38-48.4,69.2-79.6` draws only those seconds again inside the finished film and keeps its sound. When the film
   became longer or shorter, give everything from the first changed second to the end; then it gets new music too.
+  A scene added at the very start goes in front of the finished film: `node film/render.mjs ../output/film 0+14.4`.
 - The app's screens in it are the real ones: `app.tsx` and `stages.tsx` mount them with a made-up family on a clock that can be stopped, and press
   their buttons at the times in `DEEDS`. `plates.ts` lists the screens. `node film/plates.mjs` photographs every frame into `film/plates/` (never
   committed), or only some screens: `node film/plates.mjs missed,sort`. Do this first, and again after those pages or `DEEDS` change. It also

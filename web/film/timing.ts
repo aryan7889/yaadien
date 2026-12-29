@@ -2,7 +2,7 @@
 export const BAR = 2.4, BEAT = 0.6, FPS = 60, W = 1920, H = 1080;
 /** [scene, bars]. */
 export const PLAN = [
-  ['dark', 2], ['quotes', 4], ['sky', 2], ['logo', 2], ['ways', 3], ['alone', 3], ['paper', 4], ['proof', 4], ['missed', 10], ['book', 4],
+  ['problem', 6], ['dark', 2], ['quotes', 4], ['sky', 2], ['logo', 2], ['ways', 3], ['alone', 3], ['paper', 4], ['proof', 4], ['missed', 10], ['book', 4],
   ['photos', 3], ['languages', 3], ['board', 6], ['work', 3], ['day', 6], ['small', 6], ['nevers', 6], ['end', 5],
 ] as const;
 export type SceneId = (typeof PLAN)[number][0];
@@ -14,6 +14,7 @@ export const startOf = (id: SceneId) => SCENES.find((s) => s.id === id)!.from;
 /** Sounds that belong to something seen: [seconds into the scene, sound]. */
 export type Sound = 'pop' | 'whoosh' | 'tick' | 'chime' | 'page' | 'off' | 'low' | 'stamp';
 const CUES: Partial<Record<SceneId, [number, Sound][]>> = {
+  problem: [[2, 'whoosh'], [4.35, 'low'], [5.9, 'whoosh'], [7.2, 'page'], [7.25, 'stamp'], [10.1, 'whoosh'], [11.7, 'low'], [13.3, 'off']],
   dark: [[2.4, 'off']],
   sky: [[1.2, 'chime']],
   logo: [[0, 'chime'], [0.1, 'low']],
@@ -33,6 +34,6 @@ const CUES: Partial<Record<SceneId, [number, Sound][]>> = {
   end: [[0.6, 'chime'], [6, 'chime']],
 };
 export const SOUNDS = [
-  ...SCENES.slice(1).map((s) => ({ at: s.from - 0.3, sound: 'whoosh' as Sound })),
+  ...SCENES.slice(2).map((s) => ({ at: s.from - 0.3, sound: 'whoosh' as Sound })),
   ...Object.entries(CUES).flatMap(([id, list]) => list.map(([t, sound]) => ({ at: startOf(id as SceneId) + t, sound }))),
 ];

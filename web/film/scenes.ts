@@ -5,6 +5,7 @@ import hills from '../src/data/media/tea-hills.svg';
 import { draw, readInk } from '../src/tale/draw.ts';
 import { at, both, box, C, clamp, dice, dot, face, FACES, fill, glow, head, line, mix, out, plain, play, seg, spring, stars, TAU, TEXT, voice, wide, words, type G, type Name } from './kit.ts';
 import { nevers, small } from './finale.ts';
+import { problem } from './opening.ts';
 import { PLATES, SPOTS, type PlateId } from './plates.ts';
 import { FPS, H, startOf, W, type SceneId } from './timing.ts';
 
@@ -103,6 +104,7 @@ const QUOTES: { s: number; name: Name; text: string; x: number; y: number }[] = 
 ];
 
 const SCENES: Record<SceneId, Scene> = {
+  problem,
   dark(g, t, time) {
     city(g, mix(0, 0.12, t / 4.8) + both(seg(t, 2.3, 4.6)) * 1.5, time);
     words(g, 'One Diwali night.', W / 2, 330, t, { size: 150, align: 'center', from: 0.35, to: 2.05 });
@@ -329,7 +331,7 @@ function cursor(g: G, x: number, y: number, alpha: number) {
 /** How a scene takes over from the one before. Scenes in the city simply go on. */
 type Way = { kind: 'cut' } | { kind: 'iris'; x: number; y: number } | { kind: 'rise' } | { kind: 'sweep'; bands: string[] };
 const WAYS: Record<SceneId, Way> = {
-  dark: { kind: 'cut' }, quotes: { kind: 'cut' }, sky: { kind: 'cut' }, logo: { kind: 'iris', x: 576, y: 432 }, ways: { kind: 'rise' }, alone: { kind: 'iris', x: 380, y: 515 }, paper: { kind: 'sweep', bands: [C.mint, C.sky] },
+  problem: { kind: 'cut' }, dark: { kind: 'cut' }, quotes: { kind: 'cut' }, sky: { kind: 'cut' }, logo: { kind: 'iris', x: 576, y: 432 }, ways: { kind: 'rise' }, alone: { kind: 'iris', x: 380, y: 515 }, paper: { kind: 'sweep', bands: [C.mint, C.sky] },
   proof: { kind: 'rise' }, missed: { kind: 'iris', x: 1625, y: 520 }, book: { kind: 'sweep', bands: ['#f6df8e', '#f3c3c1', '#b9d3e4'] }, photos: { kind: 'rise' }, languages: { kind: 'iris', x: W / 2, y: 640 }, board: { kind: 'sweep', bands: [C.leaf, C.steel] },
   work: { kind: 'rise' }, day: { kind: 'sweep', bands: [C.mint, C.leaf, C.steel] }, small: { kind: 'iris', x: 700, y: 800 }, nevers: { kind: 'iris', x: W / 2, y: 470 }, end: { kind: 'cut' },
 };

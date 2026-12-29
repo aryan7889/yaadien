@@ -45,6 +45,7 @@ const CHORDS = [[50, 57, 62, 66, 69], [47, 54, 62, 66, 69], [43, 55, 59, 62, 69]
 const RUN = [[74, 69, 78, 74, 81, 78, 74, 69], [74, 66, 78, 71, 81, 78, 74, 71], [74, 67, 79, 74, 83, 79, 74, 71], [76, 69, 81, 76, 85, 81, 76, 73]];
 /** How full the music is in every scene: [strings, drums, bass, tabla, lead]. */
 const FULL = {
+  problem: [0.5, 0, 0, 0, 0],
   dark: [0.5, 0, 0, 0, 0], quotes: [0.55, 0.25, 0, 0, 0], sky: [0.7, 0.4, 0.4, 0, 0], logo: [1, 0.8, 0.9, 0.5, 0], ways: [1, 1, 1, 1, 0], alone: [1, 1, 1, 1, 0], paper: [0.8, 0.7, 0.9, 0.6, 1], proof: [0.9, 1, 1, 1, 0], missed: [0.7, 0.5, 0.7, 0.4, 1],
   book: [1, 0.9, 1, 1, 1], photos: [1, 1, 1, 1, 0], languages: [1, 0.9, 1, 1, 1], board: [0.9, 0.9, 1, 1, 0], work: [0.9, 1, 1, 0.8, 0], day: [0.75, 0.35, 0.8, 0.3, 1], small: [1, 1, 1, 1, 0], nevers: [0.9, 1.1, 1, 1, 0], end: [0.9, 0.35, 0.7, 0, 1],
 };
@@ -53,7 +54,7 @@ const TUNE = [[[0, 78, 1.4], [1.5, 76, 0.4], [2, 74, 1.8]], [[0, 71, 1.4], [1.5,
 for (const { id, from, to } of SCENES) {
   const [strings, drums, low, tabla, lead] = FULL[id];
   for (let t = from; t < to - 0.01; t += BAR) {
-    const bar = Math.round(t / BAR), c = bar % 4, inside = Math.round((t - from) / BAR), hush = (id === 'dark' && inside === 1), last = t + BAR > LENGTH - 0.1, wait = id === 'end' && inside > 2;
+    const bar = Math.round(t / BAR), c = (bar + 2) % 4, inside = Math.round((t - from) / BAR), hush = (id === 'dark' && inside === 1) || (id === 'problem' && inside === 5), last = t + BAR > LENGTH - 0.1, wait = id === 'end' && inside > 2;
     pad(t, CHORDS[c], BAR, hush ? 0.022 : 0.045);
     if (last) { [62, 69, 74, 78, 81].forEach((m, i) => pluck(t + i * 0.05, m, 0.4, i * 0.2 - 0.4, 2.4)); continue; }
     RUN[c].forEach((m, i) => { if (hush ? i > 0 : strings < 0.6 && i % 2) return; pluck(t + i * BEAT * 0.5 + (i % 2) * 0.012, m - (strings < 0.6 ? 12 : 0), 0.34 * strings * (i % 4 ? 0.75 : 1), i % 2 ? 0.45 : -0.45); if (strings >= 1 && i % 4 === 3) pluck(t + (i + 0.5) * BEAT * 0.5, m + 12, 0.13, 0.6, 1); });

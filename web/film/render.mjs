@@ -1,5 +1,6 @@
 /** Makes the film: node film/render.mjs [output folder]. For single pictures: node film/render.mjs <folder> 12.5,40,...
  *  To draw only some seconds again inside the finished film, and keep its sound: node film/render.mjs <folder> 38-48.4,69.2-79.6
+ *  To put new seconds before the finished film, after a scene was added at the start: node film/render.mjs <folder> 0+14.4
  *  Needs `npx vite --port 5199` running, ffmpeg, and Chrome or Edge. Several hidden browsers each draw a part, and ffmpeg joins them with the music. */
 import { execFileSync, spawn } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -8,14 +9,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { FPS, LENGTH } from './timing.ts';
 
-const folder = process.argv[2] ?? '../output/film', which = process.argv[3], again = which?.includes('-') ? which.split(',').map((s) => s.split('-').map(Number)) : null, stills = again ? undefined : which;
+const folder = process.argv[2] ?? '../output/film', which = process.argv[3], before = which?.includes('+') ? Number(which.split('+')[1]) : 0, again = before ? [[0, before]] : which?.includes('-') ? which.split(',').map((s) => s.split('-').map(Number)) : null, stills = again ? undefined : which;
 const PARTS = stills ? Math.min(4, stills.split(',').length) : 8, film = join(folder, 'do-yaadein-film.mp4');
 const browser = ['C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(existsSync);
 mkdirSync(folder, { recursive: true });
 const work = mkdtempSync(join(tmpdir(), 'film-')), total = Math.round(LENGTH * FPS), started = Date.now();
 // A film can only be cut where a whole picture is saved, so the pieces grow to the nearest of those.
 const pieces = [];
-if (again) {
+if (before) pieces.push({ from: 0, until: Math.round(before * FPS) });
+else if (again) {
   const whole = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v', '-skip_frame', 'nokey', '-show_entries', 'frame=pts_time', '-of', 'csv=p=0', film], { encoding: 'utf8' }).split('\n').filter(Boolean).map((s) => Math.round(parseFloat(s) * FPS));
   for (const [a, b] of again) pieces.push({ from: whole.findLast((k) => k <= a * FPS), until: whole.find((k) => k >= b * FPS) ?? total });
 }
@@ -50,9 +52,10 @@ await Promise.all(parts.map((p, i) => new Promise((done) => {
 server.close();
 if (again && !process.exitCode) {
   await music;
-  const edges = pieces.flatMap((p) => [p.from, p.until]).filter((n) => n > 0 && n < total);
-  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', film, '-an', '-c:v', 'copy', '-f', 'segment', '-segment_frames', edges.join(), '-reset_timestamps', '1', join(work, 'old%d.mp4')]);
+  const edges = before ? [] : pieces.flatMap((p) => [p.from, p.until]).filter((n) => n > 0 && n < total);
+  execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', film, '-an', '-c:v', 'copy', ...(before ? [join(work, 'old.mp4')] : ['-f', 'segment', '-segment_frames', edges.join(), '-reset_timestamps', '1', join(work, 'old%d.mp4')])]);
   const starts = [0, ...edges], order = starts.flatMap((s, n) => { const p = pieces.findIndex((q) => q.from === s); return p < 0 ? [`old${n}`] : Array.from({ length: each }, (_, k) => p * each + k); });
+  if (before) order.push('old');
   writeFileSync(join(work, 'list.txt'), order.map((name) => `file '${name}.mp4'`).join('\n'));
   execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'concat', '-i', join(work, 'list.txt'), '-i', retimed ? join(work, 'music.wav') : film, '-map', '0:v', '-map', '1:a', '-c:v', 'copy', ...(retimed ? ['-af', LOUD, '-ar', '48000', '-c:a', 'aac', '-b:a', '256k', '-shortest'] : ['-c:a', 'copy']), '-movflags', '+faststart', join(work, 'new.mp4')], { stdio: 'inherit' });
   copyFileSync(join(work, 'new.mp4'), film);
