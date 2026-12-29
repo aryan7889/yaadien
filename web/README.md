@@ -66,7 +66,7 @@ An optional recording screen in `src/pixel`, off by default. Turn it on from the
 
 ## The film
 
-`film/` makes the video that explains the project: `timing.ts` is the clock (scenes in bars of music), `scenes.ts` what is seen, `kit.ts` the
+`film/` makes the video that explains the project: `timing.ts` is the clock (scenes in bars of music), `scenes.ts` and `finale.ts` (its last part) what is seen, `kit.ts` the
 parts, `music.mjs` the sound, made from numbers. People and words in it are made up, and there is no speaking voice on purpose.
 
 - Watch it while working, without sound: `npx vite --port 5199`, then `/film/index.html?t=60` starts at one minute.

@@ -4,6 +4,7 @@ import train from '../src/data/media/station.svg';
 import hills from '../src/data/media/tea-hills.svg';
 import { draw, readInk } from '../src/tale/draw.ts';
 import { at, both, box, C, clamp, dice, dot, face, FACES, fill, glow, head, line, mix, out, plain, play, seg, spring, stars, TAU, TEXT, voice, wide, words, type G, type Name } from './kit.ts';
+import { nevers, small } from './finale.ts';
 import { PLATES, SPOTS, type PlateId } from './plates.ts';
 import { FPS, H, startOf, W, type SceneId } from './timing.ts';
 
@@ -18,7 +19,7 @@ export async function load(el: Element) {
   home = document.createElement('canvas'); home.width = 900; home.height = 640;
   draw(home.getContext('2d')!, { W: 900, H: 640, s: 17.9, time: 3, ink });
 }
-const city = (g: G, s: number, time: number) => { draw(g, { W, H, s, time, ink }); g.setTransform(1, 0, 0, 1, 0, 0); };
+export const city = (g: G, s: number, time: number) => { draw(g, { W, H, s, time, ink }); g.setTransform(1, 0, 0, 1, 0, 0); };
 /** Pictures of the app's own pages, made by plates.mjs. */
 const plates = new Map<string, HTMLImageElement>();
 const plateAt = (id: PlateId, t: number) => { const { from, to } = PLATES[id]; return `${id}/${clamp(Math.round((t - from) * FPS), 0, Math.round((to - from) * FPS) - 1)}`; };
@@ -304,42 +305,7 @@ const SCENES: Record<SceneId, Scene> = {
     hand(g, see, t, [[5.1, [700, 700]], [5.8, d('play')]], 6.8);
     g.restore();
   },
-  small(g, t, time) {
-    fill(g, C.ivory);
-    words(g, 'And all the small things.', 110, 170, t, { size: 104, colour: C.ink, from: 0.2 });
-    const tiles: [string, string, string, string, (c: string, u: number) => void][] = [
-      ['Private links', 'and your own password', C.green, C.mint, (c) => lock(g, 0, 8, 2.6, c)],
-      ['Nothing is lost', 'an unsaved story stays on your phone', C.steel, C.sky, (c, u) => { g.strokeStyle = c; g.lineWidth = 11; g.lineCap = 'round'; g.beginPath(); g.arc(0, 0, 42, -0.6, -0.6 + 5 * out(seg(u, 0.2, 1.2))); g.stroke(); line(g, [[14, -34], [36, -26], [44, -50]], c, 11); }],
-      ['Pause any time', 'it stays one recording', C.gold, '#4a3205', (c) => { const s = Math.sin(time * 4) * 6; box(g, -34, -42 - s, 24, 84 + s * 2, 8, c); box(g, 10, -42 + s, 24, 84 - s * 2, 8, c); }],
-      ['Speak your language', '23 to choose from', '#5b4a78', '#dccdf2', (c) => { plain(g, 'अ', -18, 26, 200, { size: 92, align: 'center', colour: c }); plain(g, 'A', 70, 26, 200, { size: 92, align: 'center', colour: c }); }],
-      ['Any number of people', 'two, or the whole family', '#cfe0ea', C.ink, () => (['Nani', 'Rohan', 'Ananya', 'Papa'] as Name[]).forEach((n, i) => at(g, 0, 0, () => face(g, n, -24 + i * 48, 0, 34, '#cfe0ea'), {}))],
-      ['Take a line back', 'or delete your story', '#e9b7b0', '#54201a', (c, u) => { const k = out(seg(u, 0.2, 1)); line(g, [[44, 34], [44, 4], [30, -14], [-40, -14]].reverse() as [number, number][], c, 11, k); line(g, [[-14, -42], [-42, -14], [-14, 14]], c, 11, k); }],
-      ['Share your card', 'only if you want to', C.leaf, '#0d2419', (c) => { [[-34, 0], [32, -34], [32, 34]].forEach(([x, y]) => { line(g, [[-34, 0], [x!, y!]], c, 8); dot(g, x!, y!, 16, c); }); }],
-      ['Any memory', 'a trip, a joke, a goodbye', '#20344a', C.lit, (c) => { for (let i = 0; i < 3; i++) star(g, -24 + i * 48, i % 2 ? -14 : 12, 30 + 5 * Math.sin(time * 3 + i * 2), c, time * 0.4 + i); }],
-    ];
-    tiles.forEach(([name, about, back, front, sign], i) => {
-      const from = 0.75 + i * 0.6, k = spring(seg(t, from, from + 1)), x = 110 + (i % 4) * 430 + 205, y = 440 + Math.floor(i / 4) * 390;
-      const all = 1 + 0.03 * Math.sin(clamp((t - 6.2 - i * 0.12) / 0.4) * Math.PI);
-      at(g, x, y, () => { box(g, -205, -180, 410, 360, 34, back, 22); at(g, -110, -78, () => sign(front, t - from)); plain(g, name, -170, 58, 370, { size: 37, colour: front, track: -0.035, lead: 1.1 }); plain(g, about, -170, 104, 350, { size: 27, weight: 500, font: TEXT, colour: front }); }, { scale: k * all, turn: (1 - k) * (i % 2 ? 0.3 : -0.3) });
-    });
-  },
-  nevers(g, t, time) {
-    const n = Math.min(3, Math.floor(t / 3.6)), u = t - n * 3.6;
-    const all = [['an AI voice.', 'Every play button plays the real recording.', C.leaf, '#0d2419'], ['a changed word.', 'On a board, lines stay exactly as spoken.', C.ivory, C.ink], ['a wild guess.', 'If the app is not sure, it holds back.', C.gold, '#2b1d03'], ['the wrong ears.', 'The server checks who may hear every line.', '#8fb9dd', '#0e2236']] as const;
-    const paint = (i: number, v: number) => {
-      const [big, small, back, front] = all[i]!; fill(g, back);
-      words(g, 'Never', 120, 480, v, { size: 330, colour: front, from: 0.08, track: -0.045 }); words(g, big, 128, 700, v, { size: 190, colour: front, from: 0.3, track: -0.04 }); words(g, small, 134, 830, v, { size: 50, weight: 600, font: TEXT, colour: front, from: 0.7, step: 0.03 });
-      const k = spring(seg(v, 0.25, 1.3));
-      at(g, 1500, 350, () => {
-        if (i === 0) voice(g, -260, 0, 560, 330, front, { live: time, gap: 28 });
-        if (i === 1) { g.font = `800 330px Georgia, serif`; g.fillStyle = front; g.textAlign = 'center'; g.letterSpacing = '0px'; g.fillText('“ ”', 0, 230); }
-        if (i === 2) { g.font = `800 440px 'Red Hat Display Variable'`; g.fillStyle = front; g.textAlign = 'center'; g.letterSpacing = '0px'; g.fillText('?', 0, 160); line(g, [[-190, 190], [190, -190]], front, 34, out(seg(v, 1, 1.5))); }
-        if (i === 3) lock(g, 0, 20, 8.5, front);
-      }, { scale: k, turn: (1 - k) * 0.4 + Math.sin(time * 1.4) * 0.025 });
-    };
-    const into = both(seg(u, 0, 0.45));
-    if (n && into < 1) { paint(n - 1, 3.6 + u); g.save(); g.beginPath(); const x = W + 400 - into * (W + 800); g.moveTo(x, 0); g.lineTo(W + 900, 0); g.lineTo(W + 900, H); g.lineTo(x - 300, H); g.clip(); paint(n, u); g.restore(); } else paint(n, u);
-  },
+  small, nevers,
   end(g, t, time) {
     city(g, mix(16.1, 18, both(seg(t, 0, 3.6))), time);
     words(g, 'Some voices\nare worth keeping.', W / 2, 220, t, { size: 140, align: 'center', from: 0.9, to: 4.9 });
@@ -353,11 +319,8 @@ const SCENES: Record<SceneId, Scene> = {
 function phone(g: G, x: number, y: number, w: number, h: number, turn: number, screen: () => void) {
   at(g, x, y, () => { box(g, -w / 2, -h / 2, w, h, 52, '#0a121c', 50); box(g, -w / 2 + 12, -h / 2 + 12, w - 24, h - 24, 42, '#1b2c3d'); box(g, -46, -h / 2 + 26, 92, 20, 10, '#0a121c'); screen(); }, { turn });
 }
-function lock(g: G, x: number, y: number, s: number, colour: string) {
+export function lock(g: G, x: number, y: number, s: number, colour: string) {
   at(g, x, y, () => { g.strokeStyle = colour; g.lineWidth = 5; g.beginPath(); g.moveTo(-10, -2); g.lineTo(-10, -11); g.arc(0, -11, 10, Math.PI, 0); g.lineTo(10, -2); g.stroke(); box(g, -17, -3, 34, 26, 6, colour); }, { scale: s });
-}
-function star(g: G, x: number, y: number, r: number, colour: string, turn: number) {
-  at(g, x, y, () => { g.fillStyle = colour; g.beginPath(); for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU, q = i % 2 ? r * 0.45 : r; g.lineTo(Math.cos(a) * q, Math.sin(a) * q); } g.fill(); }, { turn });
 }
 function cursor(g: G, x: number, y: number, alpha: number) {
   at(g, x, y, () => { g.shadowColor = '#0008'; g.shadowBlur = 14; g.fillStyle = '#fff'; g.strokeStyle = C.ink; g.lineWidth = 3; g.beginPath(); [[0, 0], [0, 50], [13, 39], [22, 60], [32, 56], [23, 36], [40, 35]].forEach(([a, b]) => g.lineTo(a!, b!)); g.closePath(); g.fill(); g.stroke(); }, { alpha, scale: 1.1 });
@@ -368,7 +331,7 @@ type Way = { kind: 'cut' } | { kind: 'iris'; x: number; y: number } | { kind: 'r
 const WAYS: Record<SceneId, Way> = {
   dark: { kind: 'cut' }, quotes: { kind: 'cut' }, sky: { kind: 'cut' }, logo: { kind: 'iris', x: 576, y: 432 }, ways: { kind: 'rise' }, alone: { kind: 'iris', x: 380, y: 515 }, paper: { kind: 'sweep', bands: [C.mint, C.sky] },
   proof: { kind: 'rise' }, missed: { kind: 'iris', x: 1625, y: 520 }, book: { kind: 'sweep', bands: ['#f6df8e', '#f3c3c1', '#b9d3e4'] }, photos: { kind: 'rise' }, languages: { kind: 'iris', x: W / 2, y: 640 }, board: { kind: 'sweep', bands: [C.leaf, C.steel] },
-  work: { kind: 'rise' }, day: { kind: 'sweep', bands: [C.mint, C.leaf, C.steel] }, small: { kind: 'iris', x: 700, y: 800 }, nevers: { kind: 'rise' }, end: { kind: 'iris', x: 1500, y: 350 },
+  work: { kind: 'rise' }, day: { kind: 'sweep', bands: [C.mint, C.leaf, C.steel] }, small: { kind: 'iris', x: 700, y: 800 }, nevers: { kind: 'iris', x: W / 2, y: 470 }, end: { kind: 'cut' },
 };
 const LAST = 0.62;
 
