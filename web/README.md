@@ -9,6 +9,8 @@ React, TypeScript, Vite and three.js. The pages talk to the server in `../server
 Screens are listed in `src/main.tsx`:
 
 - `/`: the landing page, always. `/conversations` lists your conversations.
+- `/story`: the scroll story, `src/tale/` (not `src/story/`, which is the recording screen). `timeline.ts` says when everything happens and
+  where the camera is, `draw.ts` draws the city and its people on a canvas, `TalePage.tsx` holds the words. Its family is made up.
 - `/boards`: the same screen with boards.
 - `/new` and `/new/board`: type, title and people.
 - `/starters`: only for the owner. Who can start conversations, and invitations for more people. `/start#<code>` is such an invitation.

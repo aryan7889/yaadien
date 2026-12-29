@@ -180,3 +180,10 @@
   --mb-ink: #2b221b; --mb-ink-2: #54463a; --mb-pen: #27457d; --mb-red: #a83226; --mb-green-ink: #2f5f38; --mb-rule: #a9bccd; --mb-marker: #ffe27a;
   --sb-white: #fdf9ee; --sb-shade: #2a1609; --mb-white: #fdf9ee; --mb-yellow: #f6df8e; --mb-pink: #f3c3c1; --mb-sage: #c3d3ae; --mb-blue: #b9d3e4; --mb-old: #ddd3c0;
   --mb-pin-0: #d23f33; --mb-pin-1: #2f6fb8; --mb-pin-2: #3f9257; --mb-pin-3: #e9b22f; }
+
+/* ---------- the scroll story: Diwali night, before and after a power cut. The canvas reads these too ---------- */
+.tale { --t-sky-1: #0a121c; --t-sky-2: #14253a; --t-sky-3: #264457; --t-star: #e8f1f5; --t-far: #1b2e40; --t-mid: #16263a; --t-near: #101d2c; --t-ground: #0c1621;
+  --t-wall: #22384a; --t-wall-2: #2b4557; --t-trim: #3a5668; --t-glass: #0d1823; --t-door: #16302a; --t-metal: #4b6171;
+  --t-lit: #ffdf94; --t-glow: #e9b85e; --t-flame: #ffe2a0; --t-paper: #f5f1e4; --t-ink: #22364a;
+  --t-skin: #c98a62; --t-skin-2: #a56a45; --t-hair: #17120f; --t-grey: #c9d0d3; --t-cloth: #dfe6e4;
+  --t-nani: #3b8262; --t-leaf: #83c7a0; --t-papa: #7fb4d6; --t-meera: #a6d8b9; --t-kabir: #5c8fc4; --t-nana: #f0c76a; }

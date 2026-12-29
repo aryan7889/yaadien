@@ -49,6 +49,8 @@ The full spec is `docs/spec.pdf`.
   screen (`/`) is always the landing page in `web/src/landing/`; do not change it unless asked. Colours live
   only in `web/src/styles/tokens.css`. The whole app is quiet blue with green, with no orange; `--ember` is only the old name of the main green.
   The three pictures at the end of the front page are layered SVGs that move (`landing/LivePicture.tsx`). Read `web/README.md` first.
+- The scroll story at `/story` is `web/src/tale/`: a made-up family remembers a power cut on Diwali night, drawn in code. Never put real people or
+  recordings in it, and keep its voice marks plain drawings, never buttons that seem to play. After a change look at every scene, wide and on a phone.
 - `server/`: the app's server (FastAPI). Every endpoint checks who is asking, and a refusal always looks like "not
   found". Join links are secret: store only their hash and never log them. The secret is behind a # in the link (`web/src/engine/links.ts`) and in
   the body of a request, never in an address, because a host like Railway logs addresses.

@@ -12,6 +12,8 @@ export const NEW_BOARD = '/new/board';
 export const STARTERS = '/starters';
 /** A finished conversation that anyone may look at, without a login. */
 export const EXAMPLE = '/example';
+/** The scroll story: what the app is, told as one made-up memory. */
+export const TALE = '/story';
 export const roomPath = (id: string) => `/c/${id}`;
 /** Everyone's postcards of one memory conversation, and from there what one person missed. */
 export const postcardsPath = (id: string) => `/c/${id}/postcards`;
