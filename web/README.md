@@ -81,6 +81,17 @@ parts, `music.mjs` the sound, made from numbers. People and words in it are made
   committed), or only some screens: `node film/plates.mjs missed,sort`. Do this first, and again after those pages or `DEEDS` change. It also
   writes down where the buttons are (`spots.json`), so that the cursor and the labels find them.
 
+## The reel
+
+`film/reel/` makes the 30-second upright reel for Instagram and Shorts, under the name Yaadien. It is a small 3D world in three.js: `clay.ts` the material and the people,
+`home.ts`, `city.ts`, `flight.ts` and `stage.ts` the four places, `shots.ts` the cameras and every word on the screen, `engine.ts` the camera (each picture is the average
+of many, which gives soft shadows, focus and movement blur), `music.mjs` the sound, made from numbers. There is no speaking voice on purpose.
+
+- With `npx vite --port 5199` running: `/film/reel/reel.html?t=12` plays roughly from second 12. `node film/reel/render.mjs <folder> 1.5,12` draws single pictures.
+- From nothing: `node film/reel/photos.mjs` (the family's photos, taken in the village), `node film/reel/screens.mjs` (the app's real pages on a phone, with a made-up
+  family), then `node film/reel/render.mjs` into `output/reel/`. `node film/reel/render.mjs ../output/reel 4-9` draws only those seconds again.
+- The app's pages in it are the real ones (`screens.tsx`). Only the name beside the logo is changed to Yaadien, because the app still says Do Yaadein.
+
 ## The studio
 
 Two sources, switched from the button at the top right:
