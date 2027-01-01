@@ -93,6 +93,7 @@ of many, which gives soft shadows, focus and movement blur), `music.mjs` the sou
 - The app's pages in it are the real ones (`screens.tsx`). Only the name beside the logo is changed to Yaadien, because the app still says Do Yaadein.
 - `engine/.venv/Scripts/python web/film/reel/voice.py` adds a speaking voice from Sarvam (real credits). It is an AI voice, for this advert only, because the owner
   asked for it; the app never uses one. The words and their seconds are in `LINES`, and a line that is already made is not paid for again.
+- Smaller copies of the finished reel, with a female and a male voice, are in `docs/reel/`. Everyone in them is made up, so they may be public.
 
 ## The studio
 
